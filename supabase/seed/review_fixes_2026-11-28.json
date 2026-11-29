@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "note": "Corrections applied on import (batch 2) and as updates (batch 1) after a review pass on 2026-11-28.",
+  "taxonomy": {
+    "Desmidium": {"family": "Desmidiaceae"},
+    "Euastrum": {"family": "Desmidiaceae"},
+    "Xanthidium": {"family": "Desmidiaceae"},
+    "Pleurotaenium": {"family": "Desmidiaceae"},
+    "Cosmarium": {"family": "Desmidiaceae"},
+    "Staurastrum": {"family": "Desmidiaceae"},
+    "Micrasterias": {"family": "Desmidiaceae"},
+    "Amphidinium": {"order": "Amphidiniales"}
+  },
+  "content": {
+    "Pyropia": {
+      "common_species": ["Pyropia perforata", "Pyropia leucosticta"],
+      "description": "Thin red seaweed of rocky shores, split from Porphyra. The farmed nori species are now usually placed in the related genus Neopyropia."
+    },
+    "Nannochloropsis": {"common_species": ["Nannochloropsis oceanica", "Nannochloropsis oculata"]},
+    "Dictyocha": {"common_species": ["Dictyocha fibula", "Dictyocha californica"]}
+  },
+  "creator_fallback": {
+    "M": "Botanische Staatssammlung München",
+    "BGBM": "Botanic Garden and Botanical Museum Berlin-Dahlem",
+    "*": "use the source institution name"
+  },
+  "extra_photos": {
+    "Amphidinium": [["248430942.gif", "peptolab", 2, 144710066], ["56537242.jpg", "djpmapfer", 2, 35823425]],
+    "Bacillaria": [["33129205.gif", "zookanthos", 1, 21413926]],
+    "Chrysochromulina": [["432657483.jpg", "Nicolas Clercin", 2, 242687286]],
+    "Chrysosporum": [["716148310.jpg", "mattertuaella", 2, 390874068]],
+    "Limnothrix": [["580479217.jpg", "Nicolas Clercin", 2, 321004909], ["472947942.jpg", "Gustavo Girão Braga", 2, 263277836], ["637337083.jpg", "triskavojtech", 2, 349388371]],
+    "Margalefidinium": [["597865152.jpg", "Ken Koll", 2, 329785875]],
+    "Ochromonas": [["468771912.png", "amayakan", 2, 260978018]]
+  }
+}
