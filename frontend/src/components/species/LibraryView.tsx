@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Search } from "lucide-react";
@@ -93,11 +93,19 @@ function LibraryBody({ initial, params }: { initial: Library | null; params: Par
       .catch((e) => setError(e instanceof Error ? e.message : "Couldn't load the library."));
   }, [initial]);
 
+  // Filters not yet reflected in `params`: quick successive clicks build on each other.
+  const pending = useRef<string | null>(null);
+  const current = params.toString();
+  useEffect(() => {
+    pending.current = null;
+  }, [current]);
+
   const setParam = (key: string, value: string) => {
-    const next = new URLSearchParams(params.toString());
+    const next = new URLSearchParams(pending.current ?? current);
     if (value) next.set(key, value);
     else next.delete(key);
-    router.replace(`/species${next.toString() ? `?${next}` : ""}`, { scroll: false });
+    pending.current = next.toString();
+    router.replace(`/species${pending.current ? `?${pending.current}` : ""}`, { scroll: false });
   };
 
   const items = useMemo(() => {
