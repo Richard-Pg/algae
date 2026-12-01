@@ -16,6 +16,7 @@ from app.notifications import (
     set_notifications_enabled,
     smtp_configured,
 )
+from app.routers.species import invalidate_species_cache
 from app.routers.submissions import SubmissionEdit
 from app.storage import display_url, download_private, publish, signed_urls
 from app.submission_fields import clean_payload, merge_unique, species_entry
@@ -150,6 +151,7 @@ def approve(submission_id: str, body: ReviewAction, admin: CurrentUser = Depends
     else:
         sb.table("algae_species").insert(entry).execute()
         message = f"Created a new record for {entry['genus']}"
+    invalidate_species_cache()
     _review(submission_id, "approved", admin, body.admin_notes, {"published_image_url": image_url})
     return {"success": True, "message": message}
 
@@ -185,4 +187,5 @@ def set_species_review(genus: str, body: SpeciesReview, admin: CurrentUser = Dep
         "review_status": body.review_status,
         "updated_at": _now(),
     }).eq("id", rows[0]["id"]).execute()
+    invalidate_species_cache()
     return {"genus": rows[0]["genus"], "review_status": body.review_status}

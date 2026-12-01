@@ -9,6 +9,7 @@ import { SourceTag, type SourceKind } from "@/components/ui/Tags";
 import { gbifSpeciesUrl } from "@/lib/gbif";
 import type { ImageCredit } from "@/lib/types";
 import type { GbifState } from "@/lib/useGbif";
+import { thumbUrl } from "@/lib/thumb";
 
 const DistributionMap = dynamic(() => import("@/components/species/DistributionMap"), {
   ssr: false,
@@ -95,11 +96,19 @@ export function ImageGallery({ images, emptyText }: { images: GalleryImage[]; em
               aria-label={`Enlarge: ${img.caption}`}
             >
               <img
-                src={img.thumb || img.url}
+                src={thumbUrl(img.thumb || img.url, 480, 480) || img.url}
                 alt={img.caption}
                 loading="lazy"
+                decoding="async"
                 className="size-full object-cover transition-transform duration-300 hover:scale-[1.03]"
-                onError={() => setBroken((prev) => new Set(prev).add(img.url))}
+                onError={(e) => {
+                  // Resized copy failed: try the original once before giving up on the photo.
+                  const el = e.currentTarget;
+                  if (!el.dataset.fallback) {
+                    el.dataset.fallback = "1";
+                    el.src = img.thumb || img.url;
+                  } else setBroken((prev) => new Set(prev).add(img.url));
+                }}
               />
             </button>
             <figcaption className="mt-2 flex items-start justify-between gap-2 text-sm">

@@ -1,10 +1,12 @@
 """The open species library: reviewed and compiled records."""
 
+import threading
+import time
 from typing import Optional
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Response
 
-from algae_database import get_curated_species, list_curated_species
+from algae_database import get_curated_species
 from app.db import get_supabase
 
 router = APIRouter(prefix="/api/species", tags=["species"])
@@ -61,9 +63,39 @@ def _summary(row: dict) -> dict:
     }
 
 
+# Only the columns the library cards need; the full records stay on the detail endpoint.
+LIST_COLUMNS = (
+    "genus, taxonomy, toxin, ecology, common_species, reference_images, "
+    "image_credits, description, updated_at, review_status"
+)
+LIST_TTL_SECONDS = 300
+_list_cache: dict = {"at": 0.0, "rows": None}
+_list_lock = threading.Lock()
+
+
+def invalidate_species_cache() -> None:
+    """Drop the cached library list; call after any write to algae_species."""
+    with _list_lock:
+        _list_cache["at"] = 0.0
+        _list_cache["rows"] = None
+
+
+def _library_rows() -> list:
+    now = time.time()
+    with _list_lock:
+        if _list_cache["rows"] is not None and now - _list_cache["at"] < LIST_TTL_SECONDS:
+            return _list_cache["rows"]
+    rows = get_supabase().table("algae_species").select(LIST_COLUMNS).order("genus").execute().data or []
+    with _list_lock:
+        _list_cache["rows"], _list_cache["at"] = rows, now
+    return rows
+
+
 @router.get("")
-def list_species(q: str = "", group: str = "", harmful: bool = False):
-    rows = list_curated_species()
+def list_species(response: Response, q: str = "", group: str = "", harmful: bool = False):
+    rows = _library_rows()
+    # Browsers and CDNs may reuse the list briefly and refresh it in the background.
+    response.headers["Cache-Control"] = "public, max-age=60, stale-while-revalidate=600"
     items = [_summary(r) for r in rows]
     needle = q.strip().lower()
     if needle:
