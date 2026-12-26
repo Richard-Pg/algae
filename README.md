@@ -8,8 +8,9 @@ An open, expert-reviewed database of algae and diatoms, with AI-assisted identif
 
 ```
 frontend/   Next.js 16 + React 19 + Tailwind CSS 4   (Vercel)
-backend/    FastAPI + Gemini + Supabase               (Railway / Docker)
-supabase/   SQL migrations, run in order in the Supabase SQL editor
+backend/    FastAPI + Gemini                          (Cloud Run / Docker)
+neon/       Database schema for Neon Postgres
+supabase/   Old Supabase migrations (history) and the library seed data
 ```
 
 ## Running locally
@@ -20,9 +21,11 @@ supabase/   SQL migrations, run in order in the Supabase SQL editor
 cd backend
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt -r requirements-dev.txt
-cp .env.example .env        # fill in GEMINI_API_KEY and the Supabase keys
+cp .env.example .env        # fill in GEMINI_API_KEY and the Neon settings
 uvicorn main:app --reload --port 8000
-python -m pytest tests      # uses an in-memory fake of Supabase; no network needed
+python -m pytest tests      # uses in-memory fakes; no network needed
+# Optional, against an empty scratch Postgres:
+# TEST_DATABASE_URL=postgresql://... python -m pytest tests/test_postgres.py
 ```
 
 API docs are served at http://localhost:8000/docs.
@@ -34,20 +37,25 @@ cd frontend
 npm install
 # .env.local
 #   NEXT_PUBLIC_API_URL=http://localhost:8000
-#   NEXT_PUBLIC_SUPABASE_URL=...
-#   NEXT_PUBLIC_SUPABASE_ANON_KEY=...
+#   NEON_AUTH_BASE_URL=...
+#   NEON_AUTH_COOKIE_SECRET=...   # 32+ random characters: openssl rand -base64 32
 npm run dev
 ```
 
-## Database
+## Database, sign-in and storage
 
-Run the files in `supabase/migrations` in order. Existing projects that already ran the old root-level SQL files need **`0007_open_database_redesign.sql`** before deploying and **`0008_backend_only_writes.sql`** after. 0007 only adds things:
+All three run in one Neon project.
 
-- lets identifications be anonymous, adds `image_path` and `is_shared`;
-- adds `needs_revision` as a submission status, plus `image_path`, `identification_id` and `published_image_url`;
-- creates the private `uploads` storage bucket.
+- **Database**: run `neon/schema.sql` on an empty database. Browsers never connect to it; everything goes through the backend.
+- **Sign-in**: Neon Auth with email and password. **"Verify at sign-up" must stay on**: reviewers are recognised by email address, and the backend refuses accounts whose address isn't confirmed. Add the site's address under trusted domains.
+- **Storage**: a private bucket `uploads` and a public-read bucket `algae-images`, with one credential that has `storage:read` and `storage:write`.
 
-0008 then removes the policies that let browsers write history, submissions and public images directly, since all writes now go through the backend.
+| Setting | Where |
+| --- | --- |
+| `DATABASE_URL`, `NEON_AUTH_BASE_URL`, `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | backend |
+| `NEON_AUTH_BASE_URL`, `NEON_AUTH_COOKIE_SECRET`, `NEXT_PUBLIC_API_URL` | frontend |
+
+The project moved from Supabase in December 2026. `legacy_users` holds the old accounts; when someone signs in with the same verified address, their old identifications and submissions move to the new account.
 
 ## How data flows
 
@@ -56,7 +64,7 @@ Run the files in `supabase/migrations` in order. Existing projects that already 
 | Uploaded images | private `uploads` bucket, shown through short-lived signed URLs | the owner, reviewers, and anyone with the link if shared (guest results are link-viewable) |
 | Identification results | `identification_history` | same as above |
 | Submissions | `species_submissions` | the contributor and reviewers |
-| Approved records | `algae_species`, images copied to the public `algae_images` bucket | everyone |
+| Approved records | `algae_species`, images copied to the public `algae-images` bucket | everyone |
 
 Rate limits (`ANON_DAILY_IDENTIFY_LIMIT`, `USER_DAILY_IDENTIFY_LIMIT`) are enforced on the server per IP or per account. The limiter is in-memory, so it assumes a single backend instance.
 

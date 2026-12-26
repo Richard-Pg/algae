@@ -35,7 +35,7 @@ export default function Header() {
   const nav = isAdmin
     ? [...NAV, { href: "/admin", label: "Review", match: (p: string) => p.startsWith("/admin") }]
     : NAV;
-  const name = me?.display_name || user?.user_metadata?.display_name || user?.email?.split("@")[0] || "";
+  const name = me?.display_name || user?.name || user?.email?.split("@")[0] || "";
 
   return (
     <header className="on-ink sticky top-0 z-40 border-b border-ink-line bg-ink text-ink-text">

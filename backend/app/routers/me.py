@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Depends
 
 from app.auth import CurrentUser, get_current_user
-from app.db import get_supabase
+from app.db import get_db
 
 router = APIRouter(prefix="/api", tags=["me"])
 
@@ -12,7 +12,7 @@ router = APIRouter(prefix="/api", tags=["me"])
 def me(user: CurrentUser = Depends(get_current_user)):
     stats = {"identifications": 0, "harmful": 0}
     try:
-        sb = get_supabase()
+        sb = get_db()
         stats["identifications"] = (
             sb.table("identification_history").select("id", count="exact", head=True)
             .eq("user_id", user.id).execute().count or 0

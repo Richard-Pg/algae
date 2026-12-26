@@ -9,7 +9,7 @@ from pydantic import BaseModel
 
 from app.auth import CurrentUser, require_admin
 from app.config import get_settings
-from app.db import get_supabase
+from app.db import get_db
 from app.notifications import (
     notifications_enabled,
     notify_review_result,
@@ -33,7 +33,7 @@ def _now() -> str:
 
 
 def _load(submission_id: str) -> dict:
-    rows = get_supabase().table(TABLE).select("*").eq("id", submission_id).limit(1).execute().data
+    rows = get_db().table(TABLE).select("*").eq("id", submission_id).limit(1).execute().data
     if not rows:
         raise HTTPException(status_code=404, detail="Submission not found")
     return rows[0]
@@ -70,7 +70,7 @@ def list_submissions(status: str = "pending", admin: CurrentUser = Depends(requi
     if status not in STATUSES:
         raise HTTPException(status_code=400, detail="Invalid status")
     rows = (
-        get_supabase().table(TABLE).select("*")
+        get_db().table(TABLE).select("*")
         .eq("status", status).order("created_at", desc=True).limit(200).execute()
     ).data or []
     signed = signed_urls(r.get("image_path") for r in rows)
@@ -79,7 +79,7 @@ def list_submissions(status: str = "pending", admin: CurrentUser = Depends(requi
     counts = {}
     for s in STATUSES:
         try:
-            counts[s] = get_supabase().table(TABLE).select("id", count="exact", head=True).eq("status", s).execute().count or 0
+            counts[s] = get_db().table(TABLE).select("id", count="exact", head=True).eq("status", s).execute().count or 0
         except Exception:
             counts[s] = None
     return {"submissions": rows, "total": len(rows), "counts": counts}
@@ -91,7 +91,7 @@ def edit_submission(submission_id: str, body: SubmissionEdit, admin: CurrentUser
     if "proposed_genus" in payload and not payload["proposed_genus"]:
         raise HTTPException(status_code=400, detail="Genus is required")
     payload["updated_at"] = _now()
-    updated = get_supabase().table(TABLE).update(payload).eq("id", submission_id).execute().data
+    updated = get_db().table(TABLE).update(payload).eq("id", submission_id).execute().data
     if not updated:
         raise HTTPException(status_code=404, detail="Submission not found")
     row = updated[0]
@@ -122,7 +122,7 @@ def _review(submission_id: str, status: str, admin: CurrentUser, notes: str, ext
         "updated_at": _now(),
         **(extra or {}),
     }
-    get_supabase().table(TABLE).update(update).eq("id", submission_id).execute()
+    get_db().table(TABLE).update(update).eq("id", submission_id).execute()
     notify_review_result(data, status, notes)
     return data
 
@@ -132,7 +132,7 @@ def approve(submission_id: str, body: ReviewAction, admin: CurrentUser = Depends
     data = _load(submission_id)
     image_url = _publish_image(data)
     entry = species_entry(data, image_url)
-    sb = get_supabase()
+    sb = get_db()
     existing = sb.table("algae_species").select("*").ilike("genus", data["proposed_genus"]).limit(1).execute().data
     if existing:
         row = existing[0]
@@ -179,7 +179,7 @@ def set_species_review(genus: str, body: SpeciesReview, admin: CurrentUser = Dep
     """Mark a species record as reviewed (or back to draft)."""
     if body.review_status not in ("draft", "reviewed"):
         raise HTTPException(status_code=422, detail="review_status must be 'draft' or 'reviewed'.")
-    sb = get_supabase()
+    sb = get_db()
     rows = sb.table("algae_species").select("id, genus").ilike("genus", genus).limit(1).execute().data
     if not rows:
         raise HTTPException(status_code=404, detail=f"{genus} is not in the library.")

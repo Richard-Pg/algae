@@ -1,7 +1,4 @@
-import os
-import sys
-from dotenv import load_dotenv
-from supabase import create_client, Client
+from app.db import get_db
 
 ALGAE_DATABASE = {
     # ==========================================
@@ -345,57 +342,28 @@ ALGAE_DATABASE = {
     }
 }
 
-def seed_supabase_database():
-    """Seeds the hardcoded algae database into the new Supabase algae_species table"""
-    # Load environment variables
-    load_dotenv()
-    
-    # We need the SERVICE_ROLE key to bypass RLS for inserting
-    supabase_url = os.environ.get("SUPABASE_URL")
-    supabase_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
-    
-    if not supabase_url or not supabase_key:
-        print("Error: Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY in .env")
-        print("Please ensure your .env file is correctly configured for the backend.")
-        sys.exit(1)
-        
-    print(f"Connecting to Supabase at {supabase_url}...")
-    supabase: Client = create_client(supabase_url, supabase_key)
-    
-    success_count = 0
-    error_count = 0
-    
-    print("\nStarting database seed...")
+def seed_database():
+    """Insert the hardcoded records above; genera that already exist are skipped."""
+    db = get_db()
+    inserted = 0
     for genus, data in ALGAE_DATABASE.items():
-        try:
-            # Map the Python dictionary format to our Supabase SQL columns
-            payload = {
-                "genus": data["genus"],
-                "common_species": data.get("common_species", []),
-                "taxonomy": data.get("taxonomy", {}),
-                "toxin": data.get("toxin", {}),
-                "ecology": data.get("ecology", {}),
-                "description": data.get("description", ""),
-                "morphology": data.get("morphology", ""),
-                "reference_images": data.get("reference_images", [])
-            }
-            
-            # Upsert (insert or update) based on genus
-            # In Supabase JS it's .upsert(), in Python we use upsert but must handle conflicts
-            response = supabase.table("algae_species").insert(payload).execute()
-            print(f"✅ Successfully inserted: {genus}")
-            success_count += 1
-            
-        except Exception as e:
-            # Check if error is because it already exists (Unique constraint violation)
-            error_msg = str(e)
-            if "duplicate key value" in error_msg.lower() or "unique constraint" in error_msg.lower() or "23505" in error_msg:
-                print(f"⚠️ Skipped {genus} (Already exists in database)")
-            else:
-                print(f"❌ Failed to insert {genus}: {error_msg}")
-                error_count += 1
-                
-    print(f"\nSeeding complete! {success_count} inserted, {error_count} errors.")
+        if db.table("algae_species").select("id").ilike("genus", data["genus"]).limit(1).execute().data:
+            print(f"Skipped {genus} (already exists)")
+            continue
+        db.table("algae_species").insert({
+            "genus": data["genus"],
+            "common_species": data.get("common_species", []),
+            "taxonomy": data.get("taxonomy", {}),
+            "toxin": data.get("toxin", {}),
+            "ecology": data.get("ecology", {}),
+            "description": data.get("description", ""),
+            "morphology": data.get("morphology", ""),
+            "reference_images": data.get("reference_images", []),
+        }).execute()
+        inserted += 1
+        print(f"Inserted {genus}")
+    print(f"Done: {inserted} inserted.")
+
 
 if __name__ == "__main__":
-    seed_supabase_database()
+    seed_database()

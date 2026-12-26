@@ -6,7 +6,7 @@ from functools import lru_cache
 from dotenv import load_dotenv
 
 load_dotenv()
-# Local development convenience: reuse the frontend's public Supabase values.
+# Local development convenience: reuse the frontend's auth URL.
 load_dotenv("../frontend/.env.local")
 
 
@@ -34,9 +34,13 @@ def env_int(name: str, default: int) -> int:
 
 class Settings:
     def __init__(self) -> None:
-        self.supabase_url = env("SUPABASE_URL") or env("NEXT_PUBLIC_SUPABASE_URL")
-        self.supabase_service_key = env("SUPABASE_SERVICE_ROLE_KEY")
-        self.supabase_anon_key = env("SUPABASE_ANON_KEY") or env("NEXT_PUBLIC_SUPABASE_ANON_KEY")
+        # Neon: Postgres, auth and S3-compatible object storage.
+        self.database_url = env("DATABASE_URL")
+        self.neon_auth_url = env("NEON_AUTH_BASE_URL").rstrip("/")
+        self.s3_endpoint = env("AWS_ENDPOINT_URL_S3").rstrip("/")
+        self.s3_region = env("AWS_REGION", "us-east-2")
+        self.s3_key_id = env("AWS_ACCESS_KEY_ID")
+        self.s3_secret = env("AWS_SECRET_ACCESS_KEY")
 
         # Comma-separated list. ADMIN_EMAIL (singular) is still honoured.
         raw_admins = env("ADMIN_EMAILS") or env("ADMIN_EMAIL", "haiming.peng@outlook.com")
@@ -54,7 +58,8 @@ class Settings:
 
         # Storage: private bucket for raw uploads, public bucket for approved records.
         self.uploads_bucket = env("UPLOADS_BUCKET", "uploads")
-        self.public_bucket = env("PUBLIC_BUCKET", "algae_images")
+        # S3 bucket names can't contain underscores; older deployments set "algae_images".
+        self.public_bucket = env("PUBLIC_BUCKET", "algae-images").replace("_", "-")
         self.signed_url_ttl = env_int("SIGNED_URL_TTL_SECONDS", 3600)
 
         # Rate limits (per rolling 24 hours).

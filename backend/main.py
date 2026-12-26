@@ -2,11 +2,12 @@
 AlgaeAI API.
 
 Routes live in app/routers; this module only assembles the application so
-`uvicorn main:app` keeps working on Railway and in Docker.
+`uvicorn main:app` keeps working in Docker.
 """
 
 import logging
 
+import psycopg
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
@@ -23,7 +24,7 @@ settings = get_settings()
 app = FastAPI(
     title="AlgaeAI API",
     description="AI-assisted algae identification and an open, reviewed algae database.",
-    version="2.0.0",
+    version="2.1.0",
 )
 
 app.add_middleware(GZipMiddleware, minimum_size=1024)
@@ -40,6 +41,12 @@ app.add_middleware(
 @app.exception_handler(DatabaseNotConfigured)
 async def database_not_configured(_: Request, exc: DatabaseNotConfigured):
     return JSONResponse(status_code=503, content={"detail": str(exc)})
+
+
+@app.exception_handler(psycopg.OperationalError)
+async def database_unavailable(_: Request, exc: psycopg.OperationalError):
+    logging.getLogger(__name__).error("Database unavailable: %s", exc)
+    return JSONResponse(status_code=503, content={"detail": "The database is temporarily unavailable. Please try again."})
 
 
 @app.get("/")

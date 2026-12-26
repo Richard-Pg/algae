@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from email.message import EmailMessage
 
 from app.config import env, env_flag, env_int, get_settings
-from app.db import get_supabase
+from app.db import get_db
 
 log = logging.getLogger(__name__)
 SETTING_KEY = "contribution_email_notifications"
@@ -20,7 +20,7 @@ def smtp_configured() -> bool:
 def notifications_enabled() -> bool:
     try:
         row = (
-            get_supabase().table("admin_settings").select("value")
+            get_db().table("admin_settings").select("value")
             .eq("key", SETTING_KEY).single().execute()
         )
         if row.data and isinstance(row.data.get("value"), dict):
@@ -31,7 +31,7 @@ def notifications_enabled() -> bool:
 
 
 def set_notifications_enabled(enabled: bool) -> None:
-    get_supabase().table("admin_settings").upsert({
+    get_db().table("admin_settings").upsert({
         "key": SETTING_KEY,
         "value": {"enabled": enabled},
         "updated_at": datetime.now(timezone.utc).isoformat(),
