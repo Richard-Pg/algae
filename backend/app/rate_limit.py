@@ -1,7 +1,7 @@
 """A small in-process rolling-window rate limiter.
 
 Good enough for a single backend instance. With several instances behind a
-load balancer, move this to Redis or a Supabase table.
+load balancer, move this to Redis or a database table.
 """
 
 import threading

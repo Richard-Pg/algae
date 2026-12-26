@@ -6,6 +6,7 @@ const nextConfig: NextConfig = {
       { source: "/history", destination: "/workspace", permanent: false },
       { source: "/dashboard", destination: "/workspace", permanent: false },
       { source: "/results", destination: "/", permanent: false },
+      { source: "/reset-password", destination: "/", permanent: false }, // resets now use an emailed code
     ];
   },
 };

@@ -11,7 +11,7 @@ from starlette.concurrency import run_in_threadpool
 import algae_identifier
 from app.auth import CurrentUser, get_current_user
 from app.config import get_settings
-from app.db import get_supabase
+from app.db import get_db
 from app.images import normalize_image, validate_upload
 from app.notifications import notify_new_submission
 from app.storage import display_url, signed_urls, upload_private
@@ -39,7 +39,7 @@ async def _create(
 
     if identification_id:
         rows = (
-            get_supabase().table("identification_history").select("*")
+            get_db().table("identification_history").select("*")
             .eq("id", identification_id).limit(1).execute()
         ).data
         if not rows or rows[0].get("user_id") != user.id:
@@ -77,7 +77,7 @@ async def _create(
     }
     if source_identification and not image_path:
         record["image_url"] = rows[0].get("image_url")  # legacy public image
-    saved = (get_supabase().table(TABLE).insert(record).execute()).data[0]
+    saved = (get_db().table(TABLE).insert(record).execute()).data[0]
     await run_in_threadpool(notify_new_submission, saved)
     return {"success": True, "submission_id": saved["id"]}
 
@@ -130,7 +130,7 @@ def _public_view(row: dict, signed: dict) -> dict:
 @router.get("/submissions/mine")
 def my_submissions(user: CurrentUser = Depends(get_current_user)):
     rows = (
-        get_supabase().table(TABLE).select("*")
+        get_db().table(TABLE).select("*")
         .eq("user_id", user.id).order("created_at", desc=True).limit(100).execute()
     ).data or []
     signed = signed_urls(r.get("image_path") for r in rows)
@@ -159,7 +159,7 @@ class SubmissionEdit(BaseModel):
 @router.put("/submissions/{submission_id}")
 def revise_submission(submission_id: str, body: SubmissionEdit, user: CurrentUser = Depends(get_current_user)):
     """Contributors can edit while pending, and resubmit after a revision request."""
-    rows = get_supabase().table(TABLE).select("*").eq("id", submission_id).limit(1).execute().data
+    rows = get_db().table(TABLE).select("*").eq("id", submission_id).limit(1).execute().data
     if not rows or rows[0].get("user_id") != user.id:
         raise HTTPException(status_code=404, detail="Submission not found")
     if rows[0].get("status") not in EDITABLE_STATUSES:
@@ -169,5 +169,5 @@ def revise_submission(submission_id: str, body: SubmissionEdit, user: CurrentUse
         raise HTTPException(status_code=400, detail="Genus is required")
     payload["status"] = "pending"
     payload["updated_at"] = datetime.now(timezone.utc).isoformat()
-    updated = get_supabase().table(TABLE).update(payload).eq("id", submission_id).execute().data
+    updated = get_db().table(TABLE).update(payload).eq("id", submission_id).execute().data
     return {"success": True, "submission": updated[0] if updated else None}

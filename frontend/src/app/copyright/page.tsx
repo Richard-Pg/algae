@@ -93,7 +93,7 @@ export default function CopyrightPage() {
           <h2>8. Open-Source Acknowledgments</h2>
           <p>
             AlgaeAI is built with open-source technologies including Next.js,
-            React, and Supabase. We acknowledge and respect the licenses of all
+            React, and Neon. We acknowledge and respect the licenses of all
             third-party libraries and frameworks used in this project.
           </p>
         </section>

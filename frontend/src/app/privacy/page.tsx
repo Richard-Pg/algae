@@ -18,7 +18,7 @@ export default function PrivacyPage() {
           <h3>1.1 Account Information</h3>
           <p>
             When you create an account, we collect your email address and
-            authentication credentials. We use Supabase for secure
+            authentication credentials. We use Neon for secure
             authentication.
           </p>
           <h3>1.2 Uploaded Images</h3>
@@ -69,7 +69,7 @@ export default function PrivacyPage() {
           <h2>4. Data Storage &amp; Security</h2>
           <p>
             Your data is stored using industry-standard security practices via
-            Supabase infrastructure. We implement appropriate technical and
+            Neon infrastructure. We implement appropriate technical and
             organizational measures to protect your personal information against
             unauthorized access, alteration, or destruction.
           </p>

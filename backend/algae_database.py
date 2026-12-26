@@ -1,5 +1,5 @@
 """
-Algae species knowledge: the curated Supabase table first, GBIF as fallback.
+Algae species knowledge: the curated library table first, GBIF as fallback.
 
 GBIF calls are async and cached. Matching prefers kingdoms that contain algae,
 because several genus names are shared with animals (e.g. Microcystis is
@@ -13,7 +13,7 @@ from typing import Any, Dict, List, Optional
 import httpx
 from starlette.concurrency import run_in_threadpool
 
-from app.db import get_supabase  # re-exported for older scripts
+from app.db import get_db  # re-exported for older scripts
 
 log = logging.getLogger(__name__)
 
@@ -23,7 +23,7 @@ _CACHE_TTL = 24 * 60 * 60
 _gbif_cache: Dict[str, tuple[float, Optional[dict]]] = {}
 
 __all__ = [
-    "get_supabase",
+    "get_db",
     "get_curated_species",
     "get_species_info",
     "match_gbif",
@@ -31,13 +31,17 @@ __all__ = [
 ]
 
 
-def get_curated_species(genus_name: str) -> Optional[Dict[str, Any]]:
-    """Case-insensitive exact lookup in the curated table."""
+def get_curated_species(genus_name: str, strict: bool = False) -> Optional[Dict[str, Any]]:
+    """Case-insensitive exact lookup in the curated table.
+
+    With strict=True a database failure is raised instead of looking like a
+    genus that isn't in the library.
+    """
     if not genus_name:
         return None
     try:
         response = (
-            get_supabase()
+            get_db()
             .table("algae_species")
             .select("*")
             .ilike("genus", genus_name.strip())
@@ -46,12 +50,14 @@ def get_curated_species(genus_name: str) -> Optional[Dict[str, Any]]:
         )
         return response.data[0] if response.data else None
     except Exception as exc:
+        if strict:
+            raise
         log.warning("Curated lookup failed for %s: %s", genus_name, exc)
         return None
 
 
 def list_curated_species() -> List[Dict[str, Any]]:
-    response = get_supabase().table("algae_species").select("*").order("genus").execute()
+    response = get_db().table("algae_species").select("*").order("genus").execute()
     return response.data or []
 
 

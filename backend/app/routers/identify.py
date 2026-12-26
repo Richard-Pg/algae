@@ -10,10 +10,10 @@ from starlette.concurrency import run_in_threadpool
 import algae_identifier
 from app.auth import CurrentUser, get_current_user, get_optional_user
 from app.config import get_settings
-from app.db import get_supabase
+from app.db import get_db
 from app.images import normalize_image, validate_upload
 from app.rate_limit import identify_limiter, limiter_key
-from app.storage import display_url, signed_urls, upload_private
+from app.storage import delete_private, display_url, signed_urls, upload_private
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api", tags=["identify"])
@@ -62,7 +62,7 @@ def _persist(user: Optional[CurrentUser], filename: str, jpeg: bytes, result: di
         log.warning("Upload of identification image failed: %s", exc)
         path = None
     try:
-        response = get_supabase().table(TABLE).insert({
+        response = get_db().table(TABLE).insert({
             "user_id": user.id if user else None,
             "filename": filename,
             "image_path": path,
@@ -130,7 +130,7 @@ async def identify(
 
 def _load(identification_id: str) -> dict:
     try:
-        response = get_supabase().table(TABLE).select("*").eq("id", identification_id).limit(1).execute()
+        response = get_db().table(TABLE).select("*").eq("id", identification_id).limit(1).execute()
     except Exception:
         raise HTTPException(status_code=404, detail="Result not found")
     if not response.data:
@@ -154,7 +154,7 @@ def list_identifications(
 ):
     limit = max(1, min(limit, 100))
     query = (
-        get_supabase().table(TABLE)
+        get_db().table(TABLE)
         .select("id, created_at, filename, image_path, image_url, result, is_shared", count="exact")
         .eq("user_id", user.id)
     )
@@ -191,7 +191,7 @@ def update_identification(identification_id: str, body: ShareRequest, user: Curr
     row = _load(identification_id)
     if row.get("user_id") != user.id:
         raise HTTPException(status_code=404, detail="Result not found")
-    get_supabase().table(TABLE).update({"is_shared": body.is_shared}).eq("id", identification_id).execute()
+    get_db().table(TABLE).update({"is_shared": body.is_shared}).eq("id", identification_id).execute()
     return {"id": identification_id, "is_shared": body.is_shared}
 
 
@@ -200,10 +200,10 @@ def delete_identification(identification_id: str, user: CurrentUser = Depends(ge
     row = _load(identification_id)
     if row.get("user_id") != user.id:
         raise HTTPException(status_code=404, detail="Result not found")
-    get_supabase().table(TABLE).delete().eq("id", identification_id).execute()
+    get_db().table(TABLE).delete().eq("id", identification_id).execute()
     if row.get("image_path"):
         try:
-            get_supabase().storage.from_(get_settings().uploads_bucket).remove([row["image_path"]])
+            delete_private(row["image_path"])
         except Exception as exc:
             log.warning("Could not remove image %s: %s", row["image_path"], exc)
     return {"deleted": True}

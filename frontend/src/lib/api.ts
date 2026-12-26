@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabaseClient";
+import { apiToken } from "@/lib/auth";
 
 export const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/$/, "");
 
@@ -17,21 +17,16 @@ interface RequestOptions {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   json?: unknown;
   form?: FormData;
-  /** Send the Supabase session token when one exists (default true). */
+  /** Send the session token when one exists (default true). */
   auth?: boolean;
   signal?: AbortSignal;
-}
-
-async function accessToken(): Promise<string | null> {
-  const { data } = await supabase.auth.getSession();
-  return data.session?.access_token ?? null;
 }
 
 /** Fetch JSON from the AlgaeAI API with consistent error handling. */
 export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const headers: Record<string, string> = {};
   if (options.auth !== false) {
-    const token = await accessToken();
+    const token = await apiToken();
     if (token) headers.Authorization = `Bearer ${token}`;
   }
   let body: BodyInit | undefined;

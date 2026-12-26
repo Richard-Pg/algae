@@ -8,10 +8,11 @@ from PIL import Image
 import algae_identifier
 import app.auth
 import app.db
+import app.storage
 from app.config import get_settings
 from app.rate_limit import identify_limiter
 from main import app as fastapi_app
-from tests.fakes import FakeSupabase
+from tests.fakes import FakeDatabase
 
 USERS = {
     "token-alice": {"id": "alice", "email": "alice@example.org", "user_metadata": {"display_name": "Alice"}},
@@ -46,11 +47,12 @@ def fake_verify(token):
 
 class ApiTestCase(unittest.TestCase):
     def setUp(self):
-        self.db = FakeSupabase()
-        app.db._service_client = self.db
+        self.db = FakeDatabase()
+        app.db._client = self.db
         identify_limiter.reset()
         self.patches = [
             patch.object(app.auth, "verify_access_token", side_effect=fake_verify),
+            patch.object(app.storage, "_client", return_value=self.db.s3),
             patch.object(algae_identifier, "identify_algae", new=AsyncMock(return_value=dict(AI_RESULT))),
         ]
         for p in self.patches:
@@ -60,7 +62,7 @@ class ApiTestCase(unittest.TestCase):
     def tearDown(self):
         for p in self.patches:
             p.stop()
-        app.db._service_client = None
+        app.db._client = None
 
     def identify(self, headers=None, data=None, name="cells.png", ctype="image/png"):
         return self.client.post(
@@ -181,7 +183,8 @@ class SubmissionAndReviewTests(ApiTestCase):
         self.assertEqual(response.status_code, 200, response.text)
         species = self.db.store["algae_species"][0]
         self.assertEqual(species["genus"], "Microcystis")
-        self.assertTrue(species["reference_images"][0].startswith("https://public.example/algae_images/species/"))
+        self.assertIn("/algae-images/species/", species["reference_images"][0])
+        self.assertEqual([b for b, _ in self.db.objects].count("algae-images"), 1)
         submission = self.db.store["species_submissions"][0]
         self.assertEqual(submission["status"], "approved")
         self.assertEqual(submission["published_image_url"], species["reference_images"][0])

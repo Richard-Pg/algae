@@ -1,6 +1,7 @@
-"""In-memory stand-ins for the parts of the Supabase client the API uses."""
+"""In-memory stand-ins for the database client and object storage the API uses."""
 
 import copy
+import io
 import uuid
 from datetime import datetime, timezone
 from types import SimpleNamespace
@@ -106,35 +107,30 @@ class _Query:
         return SimpleNamespace(data=[] if self.head else copy.deepcopy(matched), count=total if self.count_mode else None)
 
 
-class _Bucket:
-    def __init__(self, objects, name):
-        self.objects, self.name = objects, name
+class FakeS3:
+    """The few S3 client calls app.storage makes, kept in a dict."""
 
-    def upload(self, path, data, _opts=None):
-        self.objects[(self.name, path)] = data
+    def __init__(self, objects):
+        self.objects = objects
 
-    def download(self, path):
-        return self.objects[(self.name, path)]
+    def put_object(self, Bucket, Key, Body, **_):
+        self.objects[(Bucket, Key)] = Body
 
-    def remove(self, paths):
-        for p in paths:
-            self.objects.pop((self.name, p), None)
+    def get_object(self, Bucket, Key):
+        return {"Body": io.BytesIO(self.objects[(Bucket, Key)])}
 
-    def get_public_url(self, path):
-        return f"https://public.example/{self.name}/{path}"
+    def delete_object(self, Bucket, Key):
+        self.objects.pop((Bucket, Key), None)
 
-    def create_signed_url(self, path, _ttl):
-        return {"signedURL": f"https://signed.example/{self.name}/{path}"}
-
-    def create_signed_urls(self, paths, _ttl):
-        return [{"path": p, "signedURL": f"https://signed.example/{self.name}/{p}"} for p in paths]
+    def generate_presigned_url(self, _operation, Params, ExpiresIn):
+        return f"https://signed.example/{Params['Bucket']}/{Params['Key']}"
 
 
-class FakeSupabase:
+class FakeDatabase:
     def __init__(self):
         self.store = {}
         self.objects = {}
-        self.storage = SimpleNamespace(from_=lambda name: _Bucket(self.objects, name))
+        self.s3 = FakeS3(self.objects)
 
     def table(self, name):
         return _Query(self.store, name)

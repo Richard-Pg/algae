@@ -7,7 +7,7 @@ from typing import Optional
 from fastapi import APIRouter, HTTPException, Response
 
 from algae_database import get_curated_species
-from app.db import get_supabase
+from app.db import get_db
 
 router = APIRouter(prefix="/api/species", tags=["species"])
 
@@ -85,7 +85,7 @@ def _library_rows() -> list:
     with _list_lock:
         if _list_cache["rows"] is not None and now - _list_cache["at"] < LIST_TTL_SECONDS:
             return _list_cache["rows"]
-    rows = get_supabase().table("algae_species").select(LIST_COLUMNS).order("genus").execute().data or []
+    rows = get_db().table("algae_species").select(LIST_COLUMNS).order("genus").execute().data or []
     with _list_lock:
         _list_cache["rows"], _list_cache["at"] = rows, now
     return rows
@@ -121,12 +121,12 @@ def list_species(response: Response, q: str = "", group: str = "", harmful: bool
 
 @router.get("/{genus}")
 def get_species(genus: str):
-    row = get_curated_species(genus)
+    row = get_curated_species(genus, strict=True)
     if not row:
         raise HTTPException(status_code=404, detail=f"{genus} is not in the curated library yet.")
     try:
         contributions = (
-            get_supabase().table("species_submissions")
+            get_db().table("species_submissions")
             .select("id, user_name, created_at, reviewed_at, location_found, proposed_species, published_image_url")
             .eq("status", "approved")
             .ilike("proposed_genus", row["genus"])

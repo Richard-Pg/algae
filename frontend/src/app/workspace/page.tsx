@@ -217,7 +217,7 @@ function Contributions() {
 
 function Profile() {
   const { user, me, updateProfile } = useAuth();
-  const [name, setName] = useState(me?.display_name || user?.user_metadata?.display_name || "");
+  const [name, setName] = useState(me?.display_name || user?.name || "");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: "success" | "error"; text: string } | null>(null);
 
@@ -320,7 +320,7 @@ function WorkspaceContent() {
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-8" role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
         {tab === "identifications" && <Identifications />}
         {tab === "contributions" && <Contributions />}
-        {tab === "profile" && <Profile key={me?.display_name ?? "loading"} />}
+        {tab === "profile" && <Profile key={me?.id ?? "loading"} />}
       </div>
     </>
   );
