@@ -37,7 +37,6 @@ cd frontend
 npm install
 # .env.local
 #   NEXT_PUBLIC_API_URL=http://localhost:8000
-#   NEON_AUTH_BASE_URL=...
 #   NEON_AUTH_COOKIE_SECRET=...   # 32+ random characters: openssl rand -base64 32
 npm run dev
 ```
@@ -52,8 +51,10 @@ All three run in one Neon project.
 
 | Setting | Where |
 | --- | --- |
-| `DATABASE_URL`, `NEON_AUTH_BASE_URL`, `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | backend |
-| `NEON_AUTH_BASE_URL`, `NEON_AUTH_COOKIE_SECRET`, `NEXT_PUBLIC_API_URL` | frontend |
+| `DATABASE_URL`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | backend |
+| `NEON_AUTH_COOKIE_SECRET`, `NEXT_PUBLIC_API_URL` | frontend |
+
+`NEON_AUTH_BASE_URL` (both) and `AWS_ENDPOINT_URL_S3` (backend) default to the production project; set them to use another one.
 
 The project moved from Supabase in December 2026. `legacy_users` holds the old accounts; when someone signs in with the same verified address, their old identifications and submissions move to the new account.
 

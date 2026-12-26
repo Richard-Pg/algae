@@ -32,12 +32,17 @@ def env_int(name: str, default: int) -> int:
         return default
 
 
+# Public addresses of the production Neon project (not secrets). Override them to use another project.
+NEON_AUTH_URL = "https://ep-orange-rain-bo0s4cpg.neonauth.c-11.us-east-2.aws.neon.tech/neondb/auth"
+NEON_STORAGE_URL = "https://br-ancient-term-bo41o50u.storage.c-11.us-east-2.aws.neon.tech"
+
+
 class Settings:
     def __init__(self) -> None:
         # Neon: Postgres, auth and S3-compatible object storage.
         self.database_url = env("DATABASE_URL")
-        self.neon_auth_url = env("NEON_AUTH_BASE_URL").rstrip("/")
-        self.s3_endpoint = env("AWS_ENDPOINT_URL_S3").rstrip("/")
+        self.neon_auth_url = env("NEON_AUTH_BASE_URL", NEON_AUTH_URL).rstrip("/")
+        self.s3_endpoint = env("AWS_ENDPOINT_URL_S3", NEON_STORAGE_URL).rstrip("/")
         self.s3_region = env("AWS_REGION", "us-east-2")
         self.s3_key_id = env("AWS_ACCESS_KEY_ID")
         self.s3_secret = env("AWS_SECRET_ACCESS_KEY")

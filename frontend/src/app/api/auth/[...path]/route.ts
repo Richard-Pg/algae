@@ -3,14 +3,17 @@ import { createNeonAuth } from "@neon/auth/next/server";
 type Handlers = ReturnType<ReturnType<typeof createNeonAuth>["handler"]>;
 type Method = keyof Handlers;
 
+// Public address of the production sign-in service (not a secret). Override it to use another project.
+const DEFAULT_BASE_URL = "https://ep-orange-rain-bo0s4cpg.neonauth.c-11.us-east-2.aws.neon.tech/neondb/auth";
+
 let handlers: Handlers | null = null;
 
 // Created on first use so the site still builds and serves pages without these settings.
 function getHandlers(): Handlers | null {
   if (handlers) return handlers;
-  const baseUrl = process.env.NEON_AUTH_BASE_URL?.trim();
+  const baseUrl = process.env.NEON_AUTH_BASE_URL?.trim() || DEFAULT_BASE_URL;
   const secret = process.env.NEON_AUTH_COOKIE_SECRET?.trim();
-  if (!baseUrl || !secret || secret.length < 32) return null;
+  if (!secret || secret.length < 32) return null;
   handlers = createNeonAuth({ baseUrl, cookies: { secret } }).handler();
   return handlers;
 }
