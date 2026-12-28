@@ -10,7 +10,7 @@ import { SourceTag, StatusBadge, statusLabel } from "@/components/ui/Tags";
 import { useAuth } from "@/contexts/AuthContext";
 import { api } from "@/lib/api";
 import { formatDate, percent, scientificName, yesNo } from "@/lib/format";
-import type { Submission, SubmissionStatus } from "@/lib/types";
+import type { Submission, SubmissionStatus, Taxonomy } from "@/lib/types";
 
 const STATUSES: SubmissionStatus[] = ["pending", "needs_revision", "approved", "rejected"];
 
@@ -50,9 +50,13 @@ function comparison(s: Submission): Row[] {
     { label: "Water type", contributor: e.water_type, ai: aiEco.water_type },
     { label: "Habitat", contributor: e.habitat, ai: aiEco.habitat },
     { label: "Temperature", contributor: e.temperature_range, ai: aiEco.temperature_range },
-    { label: "Taxonomy", contributor: Object.values(tax).filter(Boolean).join(" › "), ai: Object.values(db.taxonomy || {}).filter(Boolean).join(" › ") },
+    { label: "Taxonomy", contributor: lineage(tax), ai: lineage(db.taxonomy) },
   ].filter((r) => r.contributor || r.ai);
 }
+
+/** The ranks contributors can fill in, always in the same order. The genus is compared in its own row. */
+const lineage = (t?: Taxonomy | Record<string, string> | null) =>
+  (["kingdom", "phylum", "class", "order", "family"] as const).map((rank) => t?.[rank]).filter(Boolean).join(" › ");
 
 /** Flag only real disagreements: ignore blanks, "Unknown", and one value containing the other. */
 function differs(a?: string, b?: string) {
@@ -380,7 +384,7 @@ export default function AdminPage() {
           )}
         </div>
         <div className="mx-auto max-w-7xl px-4 sm:px-8">
-          <div role="tablist" aria-label="Status" className="flex gap-6 overflow-x-auto">
+          <div role="tablist" aria-label="Status" className="-mb-px flex gap-6 overflow-x-auto overflow-y-hidden [scrollbar-width:none]">
             {STATUSES.map((s) => (
               <button
                 key={s}
@@ -388,7 +392,7 @@ export default function AdminPage() {
                 role="tab"
                 aria-selected={status === s}
                 onClick={() => setStatus(s)}
-                className={`-mb-px flex min-h-12 shrink-0 items-center gap-2 border-b-2 text-[15px] ${status === s ? "border-signal text-white" : "border-transparent text-ink-soft hover:text-white"}`}
+                className={`flex min-h-12 shrink-0 items-center gap-2 border-b-2 text-[15px] ${status === s ? "border-signal text-white" : "border-transparent text-ink-soft hover:text-white"}`}
               >
                 {statusLabel[s]}
                 <span className="rounded bg-ink-raised px-1.5 font-mono text-xs text-ink-soft">{queue?.counts?.[s] ?? "·"}</span>

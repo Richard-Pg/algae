@@ -22,7 +22,7 @@ export function Tabs<T extends string>({
   className?: string;
 }) {
   return (
-    <div role="tablist" aria-label={label} className={`flex gap-6 overflow-x-auto ${className}`}>
+    <div role="tablist" aria-label={label} className={`-mb-px flex gap-6 overflow-x-auto overflow-y-hidden [scrollbar-width:none] ${className}`}>
       {items.map((item) => {
         const selected = item.id === active;
         return (
@@ -34,7 +34,7 @@ export function Tabs<T extends string>({
             aria-selected={selected}
             aria-controls={`panel-${item.id}`}
             onClick={() => onChange(item.id)}
-            className={`-mb-px flex min-h-12 shrink-0 items-center gap-2 border-b-2 px-0.5 text-[15px] font-medium transition-colors ${
+            className={`flex min-h-12 shrink-0 items-center gap-2 border-b-2 px-0.5 text-[15px] font-medium transition-colors ${
               selected ? "border-brand text-text" : "border-transparent text-muted hover:text-text"
             }`}
           >
