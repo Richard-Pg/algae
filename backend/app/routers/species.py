@@ -34,17 +34,22 @@ def group_of(taxonomy: Optional[dict]) -> str:
     return "other"
 
 
-def thumbnail_of(row: dict) -> Optional[str]:
-    """Credited photos come from fast public servers in a small size, so they go first."""
+def cover_of(row: dict) -> tuple[Optional[str], Optional[str]]:
+    """The card photo and how to show it. "contain" means whole, never cropped.
+
+    Credited photos come from fast public servers in a small size, so they go first.
+    """
     for credit in row.get("image_credits") or []:
         url = (credit or {}).get("thumb") or (credit or {}).get("url")
         if url:
-            return url
+            whole = credit.get("fit") == "contain" or "-ND" in (credit.get("license") or "")
+            return url, "contain" if whole else None
     images = row.get("reference_images") or []
-    return images[0] if images else None
+    return (images[0] if images else None), None
 
 
 def _summary(row: dict) -> dict:
+    thumbnail, fit = cover_of(row)
     toxin = row.get("toxin") or {}
     harmless = (toxin.get("risk_level") or "None") == "None"
     return {
@@ -60,7 +65,8 @@ def _summary(row: dict) -> dict:
         "toxin_note": "" if harmless else " ".join(filter(None, [toxin.get("toxin_type"), toxin.get("health_effects")])),
         "water_type": (row.get("ecology") or {}).get("water_type"),
         "species_count": len(row.get("common_species") or []),
-        "thumbnail": thumbnail_of(row),
+        "thumbnail": thumbnail,
+        "thumbnail_fit": fit,
         "description": (row.get("description") or "")[:220],
         "updated_at": row.get("updated_at"),
         "review_status": row.get("review_status") or "reviewed",

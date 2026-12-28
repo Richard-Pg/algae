@@ -33,9 +33,9 @@ function Placeholder({ genus }: { genus: string }) {
   );
 }
 
-function Thumbnail({ src, genus, priority }: { src?: string | null; genus: string; priority?: boolean }) {
+function Thumbnail({ src, genus, priority, whole }: { src?: string | null; genus: string; priority?: boolean; whole?: boolean }) {
   // Try the resized copy first, then the original, then the drawn placeholder.
-  const candidates = useMemo(() => [...new Set([thumbUrl(src, 640, 384), src].filter(Boolean) as string[])], [src]);
+  const candidates = useMemo(() => [...new Set([thumbUrl(src, 640, whole ? undefined : 384), src].filter(Boolean) as string[])], [src, whole]);
   const [attempt, setAttempt] = useState(0);
   if (attempt >= candidates.length) return <Placeholder genus={genus} />;
   return (
@@ -47,7 +47,7 @@ function Thumbnail({ src, genus, priority }: { src?: string | null; genus: strin
       loading={priority ? "eager" : "lazy"}
       fetchPriority={priority ? "high" : "auto"}
       decoding="async"
-      className="size-full object-cover"
+      className={`size-full ${whole ? "object-contain" : "object-cover"}`}
       onError={() => setAttempt((n) => n + 1)}
     />
   );
@@ -101,7 +101,7 @@ function Card({ s, priority, isAdmin }: { s: SpeciesSummary; priority: boolean; 
       className="grid h-full grid-cols-[7rem_minmax(0,1fr)] overflow-hidden rounded-xl border border-line bg-surface transition-colors hover:border-line-strong sm:flex sm:flex-col"
     >
       <div className="overflow-hidden bg-ink-raised sm:aspect-[5/3]">
-        <Thumbnail src={s.thumbnail} genus={s.genus} priority={priority} />
+        <Thumbnail src={s.thumbnail} genus={s.genus} priority={priority} whole={s.thumbnail_fit === "contain"} />
       </div>
       <div className="flex min-w-0 flex-1 flex-col p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">

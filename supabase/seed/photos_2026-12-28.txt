@@ -1,0 +1,104 @@
+# Photos for genera that had none, found and checked by eye on 2026-12-28. First photo of a genus is its cover.
+# N genus|file|taxon|creator                                Nordic Microalgae, CC BY-ND 3.0 (shown whole, never cropped)
+# I genus|photo.ext|creator|licence|observation             iNaturalist (no observation: taxon photo)
+# C genus|path|width|creator|licence|fit|note               Wikimedia Commons (width: size of the scaled copy, if any)
+# K genus|figure|crop x,y,w,h|creator|licence|source|page|note   Figure or plate, cropped where a box is given
+# X genus|url|creator|licence|source|page                   Other
+X|Amphisolenia|https://live.staticflickr.com/3899/14500135633_7aaacd357c_b.jpg|tintinnidguy|CC BY-NC-SA 2.0|Flickr|https://www.flickr.com/photos/56879865@N08/14500135633
+X|Amphisolenia|https://live.staticflickr.com/3868/14456943186_889307f35a_b.jpg|tintinnidguy|CC BY-NC-SA 2.0|Flickr|https://www.flickr.com/photos/56879865@N08/14456943186
+X|Azadinium|https://images.marinespecies.org/thumbs/72269_azadinium-poporum.jpg?w=700|Urban Tillmann|CC BY-NC-SA 4.0|WoRMS|https://www.marinespecies.org/hab/aphia.php?p=image&album=242&pic=72269
+X|Azadinium|https://images.marinespecies.org/resized/72270_azadinium-poporum.jpg|Urban Tillmann|CC BY-NC-SA 4.0|WoRMS|https://www.marinespecies.org/hab/aphia.php?p=image&album=242&pic=72270
+N|Azadinium|azadinium-caudatum-var-margalefii-1|azadinium-caudatum-var-margalefii|Maria Karlberg
+N|Biecheleria|Woloszynskia%20halophila_1|biecheleria-halophila|Gert Hansen
+I|Biremis|95454272.jpg|Lane Allen|CC BY-NC 4.0|59729860
+C|Biremis|b/b7/Al-Handal_et_al_2022_Figure_76.jpg||Adil Y. Al-Handal, Anders Torstensson and Angela Wulff|CC BY 4.0|1|
+I|Blepharocysta|21621832.jpeg|Smithsonian Institution, NMNH, Department of Botany|CC BY-NC-SA 4.0|
+N|Catenula|Catenula%20adhaerens_1|catenula-adhaerens|Kristina Sundbäck
+I|Chattonella|762727458.jpg|Kathryn Lewis|CC BY-NC 4.0|414326283
+I|Chattonella|764263101.jpg|Kathryn Lewis|CC BY-NC 4.0|415087574
+K|Cladopyxis|https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Phytoplankton%40Vit%C3%B3ria-Trindade_Seamount_Chain.jpg/1280px-Phytoplankton%40Vit%C3%B3ria-Trindade_Seamount_Chain.jpg|960,565,320,345|K. M. F. Lubiana and C. Dias Júnior|CC BY 4.0|Wikimedia Commons|https://commons.wikimedia.org/wiki/File:Phytoplankton@Vit%C3%B3ria-Trindade_Seamount_Chain.jpg|C. hemibrachiata, cropped from a plate
+K|Craspedotella|https://archive.org/download/bulletinofmuseum46harv/page/n244_w1200.jpg|187,1692,1646,1053|C. A. Kofoid, 1905|Public domain|Internet Archive|https://archive.org/details/bulletinofmuseum46harv/page/n244|original drawing of C. pileolus
+K|Craspedotella|https://archive.org/download/bulletinofmuseum46harv/page/n244_w1200.jpg|187,96,1646,1468|C. A. Kofoid, 1905|Public domain|Internet Archive|https://archive.org/details/bulletinofmuseum46harv/page/n244|original drawing of C. pileolus, from above
+K|Crocosphaera|plos:pone.0086749.g002|0,0,993,670|Jacq et al., 2014|CC BY|PLOS ONE|https://doi.org/10.1371/journal.pone.0086749|C. watsonii, cropped from Fig. 2
+K|Cyanobium|mdpi:biology/biology-15-01551/g001|1400,1290,1180,1150|Miroshnichenko et al., 2026|CC BY 4.0|Biology|https://doi.org/10.3390/biology15171551|cropped from Fig. 1
+C|Cyanophora|d/de/Woelfib_cyanphoraparadoxa_teilungsfigur_1_0632002_img_54414492_ude_20131024233254_small.jpg||Wolfgang Bettighofer, protisten.de|CC BY-SA 3.0||
+C|Cyanophora|7/70/Woelfib_cyanphoraparadoxa_0632002_img_8087093_2979_sag005_20131025205735_small.jpg||Wolfgang Bettighofer, protisten.de|CC BY-SA 3.0||
+I|Delphineis|451526317.jpeg|kristobal22|CC BY-NC 4.0|252250865
+K|Diacronema|plos:pone.0040751.g001|440,664,440,374|Lim et al., 2012|CC BY|PLOS ONE|https://doi.org/10.1371/journal.pone.0040751|D. lutheri, published as Pavlova lutheri; cropped from Fig. 1
+C|Diplopsalis|1/18/Yurimoto_et_al_2015_Diplopsalis_lenticula.webp|500|Yurimoto et al., 2015|CC BY 4.0|1|
+I|Diplopsalis|245451147.jpg|zahir santillan|CC BY-NC 4.0|143136136
+N|Fibrocapsa|Fibrocapsa_2|fibrocapsa|Hanna Mossfeldt
+C|Fibrocapsa|f/ff/Fibrocapsa_japonica_LM_toxins-17-00386-g002.png|500|Aguiar Juárez et al., 2025|CC BY 4.0|1|
+N|Fibrocapsa|Fibrocapsa%20japonica_3|fibrocapsa-japonica|Ann-Turi Skjevik
+K|Fistulifera|mdpi:marinedrugs/marinedrugs-12-03892/g002|125,235,940,850|Maeda et al., 2014|CC BY 3.0|Marine Drugs|https://doi.org/10.3390/md12073892|F. solaris, cropped from Fig. 2
+C|Fragilidium|2/2b/The_Biological_bulletin_%2819754734073%29.jpg|500|E. Balech, 1959|No known restrictions|1|original drawing of F. heterolobum
+K|Fukuyoa|plos:pone.0119676.g001|0,0,1220,410|Gómez et al., 2015|CC BY|PLOS ONE|https://doi.org/10.1371/journal.pone.0119676|F. paulensis, cropped from Fig. 1
+K|Fukuyoa|plos:pone.0119676.g002||Gómez et al., 2015|CC BY|PLOS ONE|https://doi.org/10.1371/journal.pone.0119676|F. paulensis, Fig. 2
+C|Gambierdiscus|2/26/Gambierdiscus_toxicus_NOAA.png|500|NOAA National Centers for Coastal Ocean Science|Public domain||
+C|Gambierdiscus|2/2d/G._balechii_SEM.jpg|500|Foma1haut|CC BY-SA 4.0|1|G. balechii
+K|Goniodoma|plos:pone.0119676.g001|0,1385,2026,705|Gómez et al., 2015|CC BY|PLOS ONE|https://doi.org/10.1371/journal.pone.0119676|G. polyedricum, cropped from Fig. 1
+C|Guillardia|3/3a/41598_2017_2668_Fig2d_HTML.jpg|500|Ryo Onuma, Neha Mishra, Shin-ya Miyagishima|CC BY-SA 4.0|1|G. theta through its cell cycle
+C|Heterocapsa|f/fc/Heterocapsa_rotundata_1.jpg||Mats and Maria Kuylenstierna, Bengt Karlson|CC BY-SA 3.0||
+N|Heterocapsa|Heterocapsa%20rotundata_4|heterocapsa-rotundata|Janina Kownacka
+C|Heterocapsa|d/d8/Heterocapsa_rotundata_2.jpg||Mats and Maria Kuylenstierna, Bengt Karlson|CC BY-SA 3.0||
+I|Histioneis|21594629.jpg|tintinnidguy|CC BY 4.0|
+C|Isochrysis|2/2f/Isochrysis_galbana.jpg||F. Jouenne|CC BY-SA 3.0||stained, dividing cell
+I|Isochrysis|461553296.png|Margarita Lankford|CC BY-NC 4.0|257309826
+N|Karlodinium|Karlodinium%20micrum_3|karlodinium-veneficum|Lars Edler
+C|Karlodinium|c/c0/Karlodinium_veneficum.jpg|500|Vince Lovko, VIMS|CC BY-SA 2.0||K. veneficum feeding on another alga
+I|Kofoidinium|5078033.jpeg|Sarka Martinez|CC BY-NC-SA 4.0|4247463
+I|Kofoidinium|5077898.jpeg|Sarka Martinez|CC BY-NC-SA 4.0|4247373
+N|Kryptoperidinium|Kryptoperidinium%20foliaceum_1|kryptoperidinium-foliaceum|Gert Hansen
+I|Kryptoperidinium|3190447.jpeg|Sarka Martinez|CC BY-NC-SA 4.0|2808058
+N|Lepidodinium|Gymnodinium%20chlorophorum_3|lepidodinium-chlorophorum|Ann-Turi Skjevik
+N|Lepidodinium|Gymnodinium%20chlorophorum_4|lepidodinium-chlorophorum|Hanna Mossfeldt
+K|Mayamaea|plos:pone.0108793.g004|130,1000,1440,1085|Zimmermann et al., 2014|CC BY 4.0|PLOS ONE|https://doi.org/10.1371/journal.pone.0108793|M. terrestris, cropped from Fig. 4
+C|Moorena|1/18/Marinedrugs-15-00367-ag_cropped.png||Sueyoshi et al., 2017|CC BY 4.0||
+K|Moorena|mdpi:marinedrugs/marinedrugs-20-00128/g005||Dzeha et al., 2022|CC BY 4.0|Marine Drugs|https://doi.org/10.3390/md20020128|M. producens carrying diatoms, Fig. 5
+C|Nannochloropsis|c/cd/CSIRO_ScienceImage_10697_Microalgae.jpg|500|CSIRO|CC BY 3.0||
+N|Nannochloropsis|Nannochloropsis%20granulata_1|nannochloropsis-granulata|Hanna Mossfeldt
+C|Nematodinium|a/ab/Bmc_evol_bio_hoppenrath_Nematodinium_ocelloid_fig1m.png||Hoppenrath et al., 2009|CC BY 2.0|1|
+I|Oxytoxum|679582046.jpg|Sahima Hamlaoui|CC BY-NC 4.0|371926461
+N|Oxytoxum|Oxytoxum%20gracile_3|oxytoxum-gracile|Maria Karlberg
+N|Pentapharsodinium|Pentapharsodinium%20dalei_2|pentapharsodinium-dalei|Gert Hansen
+C|Pfiesteria|e/e6/Pfiesteria_shumwayae.jpg||Steidinger et al.|Public domain||P. shumwayae
+C|Pfiesteria|2/2e/Algae_Toxin%3B_Pfiesteria_%285885283272%29.jpg|500|National Institute of Standards and Technology|Public domain||
+I|Plagiogramma|333408358.jpg|Mark Webber|CC BY-NC 4.0|
+I|Plagiogramma|333425504.jpg|Mark Webber|CC BY-NC 4.0|
+K|Planktothricoides|mdpi:toxins/toxins-16-00448/g003|180,0,2495,1720|Zhao et al., 2024|CC BY 4.0|Toxins|https://doi.org/10.3390/toxins16100448|P. raciborskii, cropped from Fig. 3
+I|Planktothricoides|464437896.jpg|Alex Kenins|CC BY-NC 4.0|258807841
+N|Porosira|Porosira%20glacialis_2|porosira-glacialis|Ann-Turi Skjevik
+N|Porosira|Porosira%20glacialis_5|porosira-glacialis|Susanne Busch and Rainer Bahlo
+C|Porosira|c/c5/Al-Handal_et_al_2022_Figure_107.jpg||Adil Y. Al-Handal, Anders Torstensson and Angela Wulff|CC BY 4.0||
+K|Poterioochromonas|mdpi:microorganisms/microorganisms-10-00852/g001|1790,0,1714,1600|Ma et al., 2022|CC BY 4.0|Microorganisms|https://doi.org/10.3390/microorganisms10050852|P. malhamensis, cropped from Fig. 1
+K|Poterioochromonas|mdpi:microorganisms/microorganisms-10-00852/g003||Ma et al., 2022|CC BY 4.0|Microorganisms|https://doi.org/10.3390/microorganisms10050852|P. malhamensis, Fig. 3
+N|Pronoctiluca|Pronoctiluca%20pelagica_3|pronoctiluca-pelagica|Susanne Busch
+I|Pronoctiluca|102950623.jpg|crb5|CC BY-NC 4.0|64075327
+N|Pseudochattonella|Pseudochattonella%20farcimen_1|pseudochattonella-farcimen|Birger Skjelbred
+N|Pseudochattonella|Pseudochattonella_5|pseudochattonella|Juliane Wendt
+N|Pseudochattonella|Pseudochattonella_2|pseudochattonella|Ann-Turi Skjevik
+I|Simonsenia|345434307.jpg|Lane Allen|CC BY-NC 4.0|196237150
+I|Simonsenia|345433171.jpg|Lane Allen|CC BY-NC 4.0|196236367
+I|Sinophysis|611661925.jpg|Kathryn Lewis|CC BY-NC 4.0|336577945
+I|Sinophysis|611661927.jpg|Kathryn Lewis|CC BY-NC 4.0|336577946
+N|Spatulodinium|spatulodinium-pseudonoctiluca-1|spatulodinium-pseudonoctiluca|Mats Kuylenstierna
+N|Spatulodinium|Spatulodinium_1|spatulodinium|Johanne Arff
+C|Stellarima|c/c8/Al-Handal_et_al_2022_Figure_16.jpg|500|Adil Y. Al-Handal, Anders Torstensson and Angela Wulff|CC BY 4.0||S. microtrias
+N|Stellarima|Stellarima%20stellaris_1|stellarima-stellaris|Mats Kuylenstierna
+I|Takayama|599983820.jpg|Kathryn Lewis|CC BY-NC 4.0|330819442
+I|Takayama|599983818.jpg|Kathryn Lewis|CC BY-NC 4.0|330819440
+N|Teleaulax|Teleaulax%20acuta_1|teleaulax-acuta|Susanne Busch
+N|Teleaulax|Teleaulax%20amphioxeia_3|teleaulax-amphioxeia|Helena Höglander
+N|Teleaulax|Teleaulax%20amphioxeia_2|teleaulax-amphioxeia|Ann-Turi Skjevik
+N|Thecadinium|Thecadinium%20yashimaense_1|thecadinium-yashimaense|Johanne Arff
+K|Triposolenia|https://archive.org/download/universityofcali3190607univ/page/n152_w1200.jpg|355,227,1657,1399|C. A. Kofoid, 1906|Public domain|Internet Archive|https://archive.org/details/universityofcali3190607univ/page/n152|original drawing of T. bicornis
+K|Triposolenia|https://archive.org/download/universityofcali3190607univ/page/n152_w1200.jpg|355,1625,1657,1663|C. A. Kofoid, 1906|Public domain|Internet Archive|https://archive.org/details/universityofcali3190607univ/page/n152|original drawing of T. bicornis
+C|Uronema|e/e9/Uronema_trentonense_TAU-MAC_0215_G.png||Urania Lortou, Emmanuel Panteris, Spyros Gkelis|CC BY 4.0||U. trentonense
+I|Uronema|83615358.jpg|Vicente Franch Meneu|CC BY-NC 4.0|
+I|Uronema|469446064.jpg|Thomas Irvine|CC BY 4.0|261316651
+K|Vulcanodinium|mdpi:marinedrugs/marinedrugs-22-00122/g003||Cangini et al., 2024|CC BY 4.0|Marine Drugs|https://doi.org/10.3390/md22030122|V. rugosum, Fig. 3
+K|Vulcanodinium|mdpi:marinedrugs/marinedrugs-22-00122/g002||Cangini et al., 2024|CC BY 4.0|Marine Drugs|https://doi.org/10.3390/md22030122|V. rugosum, fluorescence, Fig. 2
+C|Warnowia|9/9b/Bmc_evol_bio_hoppenrath_Warnowia_ocelloid_fig1g.png||Hoppenrath et al., 2009|CC BY 2.0|1|
+N|Warnowia|Warnowia%20polyphemus_1|warnowia-polyphemus|Mats Kuylenstierna
+I|Woloszynskia|604939722.jpg|Enot Poluskuns|CC BY-NC 4.0|333238199
+I|Woloszynskia|418920583.jpeg|trientalid|CC BY-NC 4.0|235549930

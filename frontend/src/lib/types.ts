@@ -42,6 +42,9 @@ export interface ImageCredit {
   license?: string;
   source?: string;
   source_url?: string;
+  /** Show the whole picture: plates, drawings and photos whose licence forbids changes. */
+  fit?: "contain";
+  note?: string;
 }
 
 export interface DatabaseInfo {
@@ -150,6 +153,7 @@ export interface SpeciesSummary {
   produces_toxin: boolean;
   water_type?: string;
   species_count: number;
+  thumbnail_fit?: "contain" | null;
   updated_at?: string;
   class?: string;
   species?: string[];
