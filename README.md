@@ -46,14 +46,14 @@ All three run in one Neon project.
 
 - **Database**: run `neon/schema.sql` on an empty database. Browsers never connect to it; everything goes through the backend.
 - **Sign-in**: Neon Auth with email and password. **"Verify at sign-up" must stay on**: reviewers are recognised by email address, and the backend refuses accounts whose address isn't confirmed. Add the site's address under trusted domains.
-- **Storage**: a private bucket `uploads` and a public-read bucket `algae-images`, with one credential that has `storage:read` and `storage:write`.
+- **Storage**: a private bucket `uploads` and a public-read bucket `algae-images`, reached through links signed by the `images` function (`neon/functions/images`). Neon gives the function its storage credentials, so the backend needs none. To deploy it: `neon functions deploy images --src neon/functions/images/index.mjs`. Setting `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` on the backend makes it use storage directly instead.
 
 | Setting | Where |
 | --- | --- |
-| `DATABASE_URL`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | backend |
+| `DATABASE_URL` | backend |
 | `NEXT_PUBLIC_API_URL` | frontend |
 
-`NEON_AUTH_BASE_URL` (both) and `AWS_ENDPOINT_URL_S3` (backend) default to the production project; set them to use another one.
+`NEON_AUTH_BASE_URL` (both) and `IMAGES_SIGNER_URL`, `AWS_ENDPOINT_URL_S3` (backend) default to the production project; set them to use another one.
 
 The project moved from Supabase in December 2026. `legacy_users` holds the old accounts; when someone signs in with the same verified address, their old identifications and submissions move to the new account.
 
