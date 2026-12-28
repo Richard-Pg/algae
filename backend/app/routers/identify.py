@@ -12,7 +12,7 @@ from app.auth import CurrentUser, get_current_user, get_optional_user
 from app.config import get_settings
 from app.db import get_db
 from app.images import normalize_image, validate_upload
-from app.rate_limit import identify_limiter, limiter_key
+from app.rate_limit import ATTEMPTS_PER_ALLOWED, attempt_limiter, identify_limiter, limiter_key
 from app.storage import delete_private, display_url, signed_urls, upload_private
 
 log = logging.getLogger(__name__)
@@ -90,7 +90,8 @@ async def identify(
     validate_upload(file.filename or "", file.content_type or "", data, settings.max_upload_bytes)
 
     key = limiter_key(request, user.id if user else None)
-    if not identify_limiter.hit(key, _limit_for(user)):
+    limit = _limit_for(user)
+    if not attempt_limiter.hit(key, limit * ATTEMPTS_PER_ALLOWED) or not identify_limiter.hit(key, limit):
         detail = (
             "You have reached today's identification limit. Please try again tomorrow."
             if user else
@@ -108,10 +109,17 @@ async def identify(
         identify_limiter.refund(key)
         log.error("Identification configuration error: %s", exc)
         raise HTTPException(status_code=503, detail="Identification is temporarily unavailable.")
-    except Exception as exc:
+    except Exception:
         identify_limiter.refund(key)
         log.exception("Identification failed")
-        raise HTTPException(status_code=502, detail=f"Identification failed: {exc}")
+        raise HTTPException(status_code=502, detail={
+            "code": "model_error",
+            "message": "Something went wrong on our side while analysing the image. "
+                       "Your image is fine and this didn't use one of your identifications. Please try again.",
+        })
+
+    if not result.get("identified"):
+        identify_limiter.refund(key)  # only answers count against the allowance
 
     row = await run_in_threadpool(_persist, user, file.filename or "image", image.storage_jpeg, result)
     image_url = await run_in_threadpool(display_url, row) if row else None

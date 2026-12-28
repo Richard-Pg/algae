@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { riskTone } from "@/lib/format";
+import { NO_TOXIN_LABEL } from "@/lib/toxin";
 
 export type SourceKind = "curated" | "compiled" | "ai" | "gbif" | "community" | "contributor";
 
@@ -42,7 +43,7 @@ export function SourceTag({ kind, label }: { kind: SourceKind; label?: string })
   return (
     <span
       title={s.title}
-      className={`inline-flex shrink-0 items-center rounded px-1.5 py-0.5 font-mono text-[10px] font-medium tracking-[0.08em] uppercase ${s.className}`}
+      className={`inline-flex shrink-0 items-center rounded px-1.5 py-0.5 font-mono text-xs font-medium tracking-[0.04em] uppercase ${s.className}`}
     >
       {label ?? s.label}
     </span>
@@ -53,7 +54,7 @@ const riskStyle = {
   high: "bg-risk-high-tint text-risk-high border-risk-high-line",
   medium: "bg-risk-medium-tint text-risk-medium border-risk-medium-line",
   low: "bg-brand-tint text-brand border-[#c4dccd]",
-  none: "bg-brand-tint text-brand border-[#c4dccd]",
+  none: "bg-paper text-muted border-line",
   unknown: "bg-paper text-muted border-line",
 };
 
@@ -61,7 +62,7 @@ export function RiskBadge({ level, children }: { level?: string; children?: Reac
   const tone = riskTone(level);
   return (
     <span className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-medium ${riskStyle[tone]}`}>
-      {children ?? (tone === "unknown" ? "Risk unknown" : tone === "none" ? "No known toxins" : `${level} risk`)}
+      {children ?? (tone === "unknown" ? "Risk unknown" : tone === "none" ? NO_TOXIN_LABEL : `${level} risk`)}
     </span>
   );
 }

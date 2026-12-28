@@ -47,6 +47,7 @@ def thumbnail_of(row: dict) -> Optional[str]:
 
 def _summary(row: dict) -> dict:
     toxin = row.get("toxin") or {}
+    harmless = (toxin.get("risk_level") or "None") == "None"
     return {
         "genus": row.get("genus"),
         "group": group_of(row.get("taxonomy")),
@@ -54,6 +55,10 @@ def _summary(row: dict) -> dict:
         "family": (row.get("taxonomy") or {}).get("family"),
         "risk_level": toxin.get("risk_level") or "Unknown",
         "produces_toxin": bool(toxin.get("produces_toxin")),
+        # Only used by the library search.
+        "class": (row.get("taxonomy") or {}).get("class"),
+        "species": row.get("common_species") or [],
+        "toxin_note": "" if harmless else " ".join(filter(None, [toxin.get("toxin_type"), toxin.get("health_effects")])),
         "water_type": (row.get("ecology") or {}).get("water_type"),
         "species_count": len(row.get("common_species") or []),
         "thumbnail": thumbnail_of(row),

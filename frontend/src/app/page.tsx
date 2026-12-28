@@ -11,8 +11,9 @@ import { RiskBadge } from "@/components/ui/Tags";
 import { useAuth } from "@/contexts/AuthContext";
 import { api, ApiError } from "@/lib/api";
 import { formatDate, scientificName } from "@/lib/format";
-import type { PreparedImage } from "@/lib/image";
+import { prepareImage, type PreparedImage } from "@/lib/image";
 import { cacheResult } from "@/lib/resultCache";
+import { samplePhotoUrl, SAMPLES, type Sample } from "@/lib/samples";
 import type { Identification, IdentificationSummary, Quota, SpeciesGroup } from "@/lib/types";
 
 const STEPS = ["Uploading image", "Examining morphology", "Matching the species database"];
@@ -22,6 +23,7 @@ export default function IdentifyPage() {
   const { user, loading: authLoading, requestSignIn } = useAuth();
   const [image, setImage] = useState<PreparedImage | null>(null);
   const [originalName, setOriginalName] = useState("");
+  const [sampleBusy, setSampleBusy] = useState<string | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [step, setStep] = useState(0);
   const [error, setError] = useState<{ message: string; rateLimited?: boolean } | null>(null);
@@ -54,6 +56,27 @@ export default function IdentifyPage() {
     setError(null);
   };
 
+  const choose = (prepared: PreparedImage, name: string) => {
+    setImage(prepared);
+    setOriginalName(name);
+    setError(null);
+  };
+
+  const trySample = async (sample: Sample) => {
+    setSampleBusy(sample.id);
+    setError(null);
+    try {
+      const response = await fetch(`/samples/${sample.id}`);
+      if (!response.ok) throw new Error();
+      const name = `sample-${sample.id}.jpg`;
+      choose(await prepareImage(new File([await response.blob()], name, { type: "image/jpeg" })), name);
+    } catch {
+      setError({ message: "That sample couldn't be loaded. Please try another one." });
+    } finally {
+      setSampleBusy(null);
+    }
+  };
+
   const analyze = async () => {
     if (!image) return;
     setError(null);
@@ -83,38 +106,22 @@ export default function IdentifyPage() {
   return (
     <>
       <section className="on-ink bg-ink text-ink-text">
-        <div className="mx-auto grid max-w-7xl gap-10 px-4 pt-12 pb-16 sm:px-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-center lg:gap-14 lg:pt-16 lg:pb-20">
-          <div>
+        <div className="mx-auto grid max-w-7xl gap-7 px-4 pt-8 pb-12 sm:px-8 sm:pt-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-[1fr_auto_auto_1fr] lg:gap-x-14 lg:gap-y-8 lg:pt-16 lg:pb-20">
+          <div className="lg:col-start-1 lg:row-start-2">
             <p className="label">Algae &amp; diatom identification</p>
-            <h1 className="mt-4 font-serif text-5xl leading-[1.02] text-white sm:text-6xl">
+            <h1 className="mt-3 font-serif text-[2.75rem] leading-[1.02] text-white sm:text-6xl">
               What&apos;s under your <em>microscope</em>?
             </h1>
-            <p className="mt-5 max-w-lg text-lg leading-relaxed text-ink-soft">
-              Upload a microscope image or a bloom photo. AlgaeAI suggests the most likely genus, flags toxin risk,
-              and links you to reviewed records in the open species database.
+            <p className="mt-4 max-w-lg text-lg leading-relaxed text-ink-soft">
+              Upload a microscope image or a bloom photo. AlgaeAI suggests the most likely genus and tells you whether
+              it can be harmful.
             </p>
-            <ul className="mt-8 grid max-w-lg gap-3 text-sm text-ink-soft">
-              {[
-                "Every fact is labelled with its source: curated database, GBIF or AI estimate",
-                "Harmful bloom species are flagged with what to do next",
-                "Submit your observation and a reviewer adds it to the open database",
-              ].map((t) => (
-                <li key={t} className="flex gap-3">
-                  <Check className="mt-0.5 size-4 shrink-0 text-signal" aria-hidden />
-                  {t}
-                </li>
-              ))}
-            </ul>
           </div>
 
-          <div className="rounded-2xl border border-ink-line bg-[#111d18] p-3 sm:p-4">
+          <div className="min-w-0 self-center rounded-2xl border border-ink-line bg-[#111d18] p-3 sm:p-4 lg:col-start-2 lg:row-span-4 lg:row-start-1">
             {!image ? (
               <ImagePicker
-                onSelect={(prepared, original) => {
-                  setImage(prepared);
-                  setOriginalName(original.name);
-                  setError(null);
-                }}
+                onSelect={(prepared, original) => choose(prepared, original.name)}
                 onError={(message) => setError({ message })}
               />
             ) : (
@@ -166,6 +173,52 @@ export default function IdentifyPage() {
               </div>
             )}
 
+            {!image && (
+              <div className="mt-3 px-1">
+                <p className="text-sm text-ink-soft">No image to hand? Try one of these.</p>
+                <ul className="mt-2 grid grid-cols-3 gap-2">
+                  {SAMPLES.map((sample) => (
+                    <li key={sample.id}>
+                      <button
+                        type="button"
+                        disabled={Boolean(sampleBusy)}
+                        onClick={() => trySample(sample)}
+                        className="group block w-full overflow-hidden rounded-lg border border-ink-line text-left hover:border-signal"
+                      >
+                        <span className="relative block aspect-[3/2] bg-ink-raised">
+                          <img
+                            src={samplePhotoUrl(sample, "medium")}
+                            alt={`Sample photo: ${sample.label.toLowerCase()}`}
+                            width={300}
+                            height={200}
+                            className="size-full object-cover"
+                          />
+                          {sampleBusy === sample.id && (
+                            <span className="absolute inset-0 grid place-items-center bg-ink/60">
+                              <Spinner className="text-signal" />
+                            </span>
+                          )}
+                        </span>
+                        <span className="block truncate px-2 py-1.5 text-[13px] text-ink-soft group-hover:text-white">{sample.label}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-2 text-xs text-ink-muted">
+                  Photos:{" "}
+                  {SAMPLES.map((sample, i) => (
+                    <span key={sample.id}>
+                      {i > 0 && ", "}
+                      <a href={sample.sourceUrl} target="_blank" rel="noreferrer" className="underline-offset-2 hover:underline">
+                        {sample.creator} ({sample.license})
+                      </a>
+                    </span>
+                  ))}
+                  , iNaturalist
+                </p>
+              </div>
+            )}
+
             {error && (
               <Notice
                 tone={error.rateLimited ? "warning" : "error"}
@@ -183,7 +236,7 @@ export default function IdentifyPage() {
             )}
 
             {quota && !user && (
-              <p className="mt-3 px-1 text-xs text-ink-muted">
+              <p className="mt-3 border-t border-ink-line px-1 pt-3 text-sm text-ink-muted">
                 {quota.remaining > 0
                   ? `${quota.remaining} of ${quota.limit} free identifications left today. `
                   : "You've used today's free identifications. "}
@@ -193,6 +246,21 @@ export default function IdentifyPage() {
                 to save results and identify more.
               </p>
             )}
+          </div>
+
+          <div className="lg:col-start-1 lg:row-start-3">
+            <ul className="grid max-w-lg gap-3 text-sm text-ink-soft">
+              {[
+                "Says first whether it can be harmful and what to do next",
+                "Labels every fact with its source: species library, GBIF or AI estimate",
+                "Lists the look-alikes it ruled out, and why",
+              ].map((t) => (
+                <li key={t} className="flex gap-3">
+                  <Check className="mt-0.5 size-4 shrink-0 text-signal" aria-hidden />
+                  {t}
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       </section>
@@ -221,7 +289,7 @@ export default function IdentifyPage() {
                   </div>
                   <div className="mt-1 flex items-center justify-between gap-2 text-xs text-muted">
                     <span>{formatDate(item.created_at)}</span>
-                    {item.is_harmful && <RiskBadge level="High">HAB</RiskBadge>}
+                    {item.is_harmful && <RiskBadge level="High">Can be harmful</RiskBadge>}
                   </div>
                 </div>
               </Link>
@@ -241,7 +309,7 @@ export default function IdentifyPage() {
             {
               icon: ShieldCheck,
               title: "Check the evidence",
-              body: "Taxonomy, toxins and ecology come from the curated database where we have a record, and are marked as AI estimates where we don't.",
+              body: "Taxonomy, toxins and ecology come from the species library where we have a record, and are marked as AI estimates where we don't.",
             },
             {
               icon: Library,
@@ -265,7 +333,7 @@ export default function IdentifyPage() {
             <div>
               <p className="label">Open species library</p>
               <p className="mt-2 text-2xl font-semibold">
-                <span className="font-mono">{library.total}</span> reviewed genera
+                <span className="font-mono">{library.total}</span> genera
               </p>
               <div className="mt-3 flex flex-wrap gap-2 text-sm text-muted">
                 {library.groups

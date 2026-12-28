@@ -26,7 +26,19 @@ export async function resolveGenusKey(genus: string): Promise<{ key: number; nam
 
 export interface GbifSummary {
   occurrences: number;
-  images: { url: string; credit?: string }[];
+  images: { url: string; credit?: string; license?: string; sourceUrl?: string }[];
+}
+
+/** Short name for a licence URL or note; null when the image may not be reused. */
+export function licenseLabel(raw?: string): string | null | undefined {
+  if (!raw) return undefined;
+  const cc = /creativecommons\.org\/licenses\/([a-z-]+)\/([\d.]+)/i.exec(raw);
+  if (cc) return `CC ${cc[1].toUpperCase()} ${cc[2]}`;
+  if (/publicdomain|CC0/i.test(raw)) return "CC0";
+  if (/all rights reserved/i.test(raw)) return null;
+  const code = /^CC[_ ]BY[A-Z_ -]*[\d_.]*$/i.exec(raw.trim());
+  if (code) return raw.trim().replace(/(\d)_(\d)/, "$1.$2").replace(/_/g, " ").replace(/BY (NC|ND|SA)/, "BY-$1");
+  return raw.length > 60 ? `${raw.slice(0, 57)}…` : raw;
 }
 
 export async function fetchGbifSummary(taxonKey: number): Promise<GbifSummary> {
@@ -43,7 +55,14 @@ export async function fetchGbifSummary(taxonKey: number): Promise<GbifSummary> {
       const url: string | undefined = item.identifier;
       if (item.type === "StillImage" && url?.startsWith("http") && !seen.has(url)) {
         seen.add(url);
-        images.push({ url, credit: item.rightsHolder || item.creator || result.institutionCode });
+        const license = licenseLabel(item.license || result.license);
+        if (license === null) continue; // all rights reserved
+        images.push({
+          url,
+          credit: item.creator || item.rightsHolder || result.institutionCode,
+          license,
+          sourceUrl: result.key ? `https://www.gbif.org/occurrence/${result.key}` : undefined,
+        });
       }
     }
   }

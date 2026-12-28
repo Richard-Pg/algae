@@ -51,7 +51,11 @@ class RollingLimiter:
             self._hits.clear()
 
 
+# Successful identifications count against the daily allowance. Every attempt,
+# successful or not, counts against a wider cap that keeps model costs bounded.
 identify_limiter = RollingLimiter()
+attempt_limiter = RollingLimiter()
+ATTEMPTS_PER_ALLOWED = 4
 
 
 def client_ip(request: Request) -> str:

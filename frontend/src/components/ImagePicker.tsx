@@ -80,23 +80,52 @@ export default function ImagePicker({
       onDragLeave={() => setDragging(false)}
       onDrop={onDrop}
       className={`flex flex-col items-center justify-center rounded-xl border border-dashed text-center transition-colors ${zone} ${
-        compact ? "gap-3 px-5 py-8" : "gap-4 px-6 py-12 sm:py-16"
+        compact ? "gap-3 px-5 py-8" : "gap-4 px-4 py-7 sm:px-6 sm:py-14"
       }`}
     >
-      <ImagePlus aria-hidden className={`size-9 ${ink ? "text-signal" : "text-brand"}`} strokeWidth={1.5} />
+      <ImagePlus aria-hidden className={`size-9 pointer-coarse:hidden ${ink ? "text-signal" : "text-brand"}`} strokeWidth={1.5} />
       <div>
         <p className={`text-base font-medium ${ink ? "text-white" : "text-text"}`}>
-          {busy ? "Preparing image…" : "Drop an image here, or paste it"}
+          {busy ? (
+            "Preparing image…"
+          ) : (
+            <>
+              <span className="pointer-coarse:hidden">Drop an image here, or paste it</span>
+              <span className="hidden pointer-coarse:inline">Photograph the water or your microscope view</span>
+            </>
+          )}
         </p>
         <p className={`mt-1 text-sm ${ink ? "text-ink-muted" : "text-muted"}`}>
           JPG, PNG, HEIC, TIFF or WebP · up to 20 MB
         </p>
       </div>
-      <div className="flex flex-wrap justify-center gap-2">
-        <button type="button" disabled={busy} onClick={() => fileRef.current?.click()} className={buttonClass(ink ? "signal" : "primary")}>
+      <div className="flex w-full flex-wrap justify-center gap-2">
+        {/* On phones and tablets the camera comes first; elsewhere, the file chooser. */}
+        <button
+          type="button"
+          disabled={busy}
+          onClick={takePhoto}
+          className={buttonClass(ink ? "signal" : "primary", "md", "not-pointer-coarse:hidden flex-1 sm:flex-none")}
+        >
+          <Camera className="size-4" aria-hidden /> Take photo
+        </button>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => fileRef.current?.click()}
+          className={buttonClass(ink ? "signal" : "primary", "md", "pointer-coarse:hidden")}
+        >
           <ImagePlus className="size-4" aria-hidden /> Choose image
         </button>
-        <button type="button" disabled={busy} onClick={takePhoto} className={buttonClass(ink ? "ghost-ink" : "secondary")}>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => fileRef.current?.click()}
+          className={buttonClass(ink ? "ghost-ink" : "secondary", "md", "not-pointer-coarse:hidden flex-1 sm:flex-none")}
+        >
+          <ImagePlus className="size-4" aria-hidden /> Choose image
+        </button>
+        <button type="button" disabled={busy} onClick={takePhoto} className={buttonClass(ink ? "ghost-ink" : "secondary", "md", "pointer-coarse:hidden")}>
           <Camera className="size-4" aria-hidden /> Take photo
         </button>
       </div>

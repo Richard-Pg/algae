@@ -1,22 +1,19 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Search } from "lucide-react";
-import { ButtonLink } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { EmptyState, Notice } from "@/components/ui/Primitives";
 import { RiskBadge } from "@/components/ui/Tags";
 import { useAuth } from "@/contexts/AuthContext";
 import { api } from "@/lib/api";
 import { thumbUrl } from "@/lib/thumb";
-import type { SpeciesGroup, SpeciesSummary } from "@/lib/types";
-
-export interface Library {
-  items: SpeciesSummary[];
-  total: number;
-  groups: SpeciesGroup[];
-}
+import { byImportance, searchLibrary, WATER_LABELS, waterTypes, type Water } from "@/lib/librarySearch";
+import { NO_TOXIN_LABEL } from "@/lib/toxin";
+import { riskTone } from "@/lib/format";
+import type { Library, SpeciesSummary } from "@/lib/types";
 
 function Placeholder({ genus }: { genus: string }) {
   // A quiet, deterministic pattern so cards without photos still differ.
@@ -76,158 +73,283 @@ function CardSkeletons() {
 
 type Params = Pick<URLSearchParams, "get" | "toString">;
 
+const PAGE = 24;
+
+// Kept while the tab is open, so going back to the list shows it as it was left.
+let fullLibrary: Library | null = null;
+const shownFor = new Map<string, number>();
+
+const RISKS: { id: string; label: string; match: (s: SpeciesSummary) => boolean }[] = [
+  { id: "any", label: "Toxic or harmful", match: (s) => ["high", "medium", "low"].includes(riskTone(s.risk_level)) },
+  { id: "high", label: "High risk", match: (s) => riskTone(s.risk_level) === "high" },
+  { id: "medium", label: "Medium risk", match: (s) => riskTone(s.risk_level) === "medium" },
+  { id: "low", label: "Low risk", match: (s) => riskTone(s.risk_level) === "low" },
+  { id: "none", label: NO_TOXIN_LABEL, match: (s) => riskTone(s.risk_level) === "none" },
+];
+
+async function fetchLibrary(): Promise<Library> {
+  const cached = await fetch("/library.json").catch(() => null);
+  if (cached?.ok) return cached.json();
+  return api<Library>("/api/species", { auth: false }); // the site's copy failed: ask the API directly
+}
+
+function Card({ s, priority, isAdmin }: { s: SpeciesSummary; priority: boolean; isAdmin: boolean }) {
+  return (
+    <Link
+      href={`/species/${encodeURIComponent(s.genus)}`}
+      prefetch={false}
+      className="grid h-full grid-cols-[7rem_minmax(0,1fr)] overflow-hidden rounded-xl border border-line bg-surface transition-colors hover:border-line-strong sm:flex sm:flex-col"
+    >
+      <div className="overflow-hidden bg-ink-raised sm:aspect-[5/3]">
+        <Thumbnail src={s.thumbnail} genus={s.genus} priority={priority} />
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col p-4 sm:p-5">
+        <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+          <h2 className="flex min-w-0 items-center gap-2 font-serif text-2xl leading-tight break-words italic">
+            {s.genus}
+            {isAdmin && s.review_status === "draft" && (
+              <span className="size-1.5 shrink-0 rounded-full bg-[#d9c27a]" title="Draft: not yet reviewed" aria-label="Draft record" />
+            )}
+          </h2>
+          <RiskBadge level={s.risk_level} />
+        </div>
+        <p className="mt-1 text-sm text-muted">{[s.phylum, s.family].filter(Boolean).join(" · ")}</p>
+        <p className="mt-2 line-clamp-2 text-[15px] leading-relaxed text-[#2b3631] sm:mt-3 sm:line-clamp-3">{s.description}</p>
+        <div className="mt-auto hidden gap-4 pt-4 text-xs text-muted sm:flex">
+          {s.water_type && <span>{s.water_type}</span>}
+          {s.species_count > 0 && (
+            <span>
+              <span className="font-mono">{s.species_count}</span> species listed
+            </span>
+          )}
+        </div>
+      </div>
+    </Link>
+  );
+}
+
+function FilterSelect({ id, label, value, onChange, children }: { id: string; label: string; value: string; onChange: (value: string) => void; children: ReactNode }) {
+  return (
+    <div className="min-w-0 flex-1 basis-[calc(50%-4px)] sm:flex-none sm:basis-auto">
+      <label htmlFor={id} className="sr-only">
+        {label}
+      </label>
+      <select
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className={`h-10 w-full rounded-lg border bg-surface px-3 text-sm ${value ? "border-ink font-medium text-text" : "border-line-strong text-muted"}`}
+      >
+        {children}
+      </select>
+    </div>
+  );
+}
+
 function LibraryBody({ initial, params }: { initial: Library | null; params: Params }) {
-  const router = useRouter();
   const { isAdmin } = useAuth();
-  const [library, setLibrary] = useState<Library | null>(initial);
+  const [full, setFull] = useState<Library | null>(() => fullLibrary);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState(params.get("q") || "");
   const group = params.get("group") || "";
-  const harmful = params.get("harmful") === "1";
+  const water = params.get("water") || "";
+  // `harmful=1` is the old "toxin producers" link.
+  const risk = params.get("risk") || (params.get("harmful") === "1" ? "any" : "");
+  const sort = params.get("sort") === "az" ? "az" : "";
+  const filtered = Boolean(query.trim() || group || water || risk || sort);
 
   useEffect(() => {
-    // Pre-rendered data arrives with the page; fetch only if the build couldn't reach the API.
-    if (initial) return;
-    api<Library>("/api/species", { auth: false })
-      .then(setLibrary)
+    if (fullLibrary) return;
+    fetchLibrary()
+      .then((library) => {
+        fullLibrary = library;
+        setFull(library);
+      })
       .catch((e) => setError(e instanceof Error ? e.message : "Couldn't load the library."));
-  }, [initial]);
+  }, []);
 
-  // Filters not yet reflected in `params`: quick successive clicks build on each other.
+  // Changes not yet reflected in `params`: quick successive clicks build on each other.
   const pending = useRef<string | null>(null);
   const current = params.toString();
   useEffect(() => {
     pending.current = null;
   }, [current]);
 
-  const setParam = (key: string, value: string) => {
+  const setParams = (changes: Record<string, string>) => {
     const next = new URLSearchParams(pending.current ?? current);
-    if (value) next.set(key, value);
-    else next.delete(key);
+    for (const [key, value] of Object.entries(changes)) {
+      if (value) next.set(key, value);
+      else next.delete(key);
+    }
     pending.current = next.toString();
-    router.replace(`/species${pending.current ? `?${pending.current}` : ""}`, { scroll: false });
+    // Filtering happens here in the browser, so the URL changes without asking the server for the page again.
+    window.history.replaceState(null, "", `/species${pending.current ? `?${pending.current}` : ""}`);
   };
 
-  const items = useMemo(() => {
-    if (!library) return [];
-    const q = query.trim().toLowerCase();
-    return library.items.filter(
-      (s) =>
-        (!group || s.group === group) &&
-        (!harmful || s.produces_toxin) &&
-        (!q || s.genus.toLowerCase().includes(q) || (s.family || "").toLowerCase().includes(q) || s.description.toLowerCase().includes(q)),
-    );
-  }, [library, query, group, harmful]);
+  const { items, fuzzy, groupCounts, waterCounts, riskCounts } = useMemo(() => {
+    const all = full?.items ?? [];
+    const found = searchLibrary(all, query);
+    const inGroup = (s: SpeciesSummary) => !group || s.group === group;
+    const inWater = (s: SpeciesSummary) => !water || waterTypes(s).includes(water as Water);
+    const riskRule = RISKS.find((r) => r.id === risk);
+    const inRisk = (s: SpeciesSummary) => !riskRule || riskRule.match(s);
+    const list = found.items.filter((s) => inGroup(s) && inWater(s) && inRisk(s));
+    if (sort === "az") list.sort((a, b) => a.genus.localeCompare(b.genus));
+    else if (!query.trim()) list.sort(byImportance);
+    // Each count shows what choosing it would give, with the other filters kept.
+    const forGroup = found.items.filter((s) => inWater(s) && inRisk(s));
+    const forWater = found.items.filter((s) => inGroup(s) && inRisk(s));
+    const forRisk = found.items.filter((s) => inGroup(s) && inWater(s));
+    return {
+      items: list,
+      fuzzy: found.fuzzy,
+      groupCounts: (id: string) => (id ? forGroup.filter((s) => s.group === id).length : forGroup.length),
+      waterCounts: (id: Water) => forWater.filter((s) => waterTypes(s).includes(id)).length,
+      riskCounts: (r: (typeof RISKS)[number]) => forRisk.filter(r.match).length,
+    };
+  }, [full, query, group, water, risk, sort]);
+
+  const listKey = `${query}|${group}|${water}|${risk}|${sort}`;
+  const [shown, setShown] = useState<{ key: string; count: number }>(() => ({ key: listKey, count: shownFor.get(listKey) ?? PAGE }));
+  const count = shown.key === listKey ? shown.count : (shownFor.get(listKey) ?? PAGE);
+  const showMore = () => {
+    shownFor.set(listKey, count + PAGE);
+    setShown({ key: listKey, count: count + PAGE });
+  };
+
+  // Until the full list arrives, the cards that came with the page stand in for the default view.
+  const waiting = !full;
+  const visible = waiting ? (filtered ? [] : (initial?.items ?? [])) : items.slice(0, count);
+  const total = waiting ? (initial?.total ?? 0) : items.length;
+  const groups = (full ?? initial)?.groups ?? [];
+
+  const clearAll = () => {
+    setQuery("");
+    setParams({ q: "", group: "", water: "", risk: "", harmful: "", sort: "" });
+  };
 
   return (
     <>
       <section className="on-ink bg-ink text-ink-text">
-        <div className="mx-auto max-w-7xl px-4 pt-12 pb-10 sm:px-8">
+        <div className="mx-auto max-w-7xl px-4 pt-10 pb-8 sm:px-8 sm:pt-12 sm:pb-10">
           <p className="label">Open species library</p>
-          <h1 className="mt-3 max-w-3xl font-serif text-5xl leading-[1.05] text-white sm:text-6xl">
+          <h1 className="mt-3 max-w-3xl font-serif text-4xl leading-[1.05] text-white sm:text-6xl">
             An open library of algae and diatoms
           </h1>
           <p className="mt-4 max-w-2xl text-lg text-ink-soft">
-            Each genus has taxonomy, toxin and ecology notes, openly licensed reference photos and the community
-            observations a reviewer has approved.
+            Taxonomy, toxins, ecology and openly licensed photos for each genus.
           </p>
-          <div className="mt-8 flex max-w-xl items-center gap-3 rounded-xl border border-ink-line bg-ink-raised px-4">
-            <Search className="size-5 text-ink-muted" aria-hidden />
+          <div className="mt-6 flex max-w-xl items-center gap-3 rounded-xl border border-ink-line bg-ink-raised px-4 focus-within:border-signal sm:mt-8">
+            <Search className="size-5 shrink-0 text-ink-muted" aria-hidden />
             <label htmlFor="species-search" className="sr-only">
               Search genera
             </label>
             <input
               id="species-search"
+              type="search"
+              autoComplete="off"
+              spellCheck={false}
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
-                setParam("q", e.target.value);
+                setParams({ q: e.target.value });
               }}
-              placeholder="Search a genus, family or keyword"
+              placeholder="Genus, common name, toxin or 中文名"
               className="h-12 w-full bg-transparent text-white placeholder:text-ink-muted focus:outline-none"
             />
           </div>
         </div>
       </section>
 
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-8">
-        <div className="mb-6 flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setParam("group", "")}
-            aria-pressed={!group}
-            className={`rounded-lg border px-3 py-1.5 text-sm ${!group ? "border-ink bg-ink text-white" : "border-line bg-surface text-muted hover:text-text"}`}
-          >
-            All <span className="font-mono">{library?.items.length ?? ""}</span>
-          </button>
-          {library?.groups
-            .filter((g) => g.count > 0)
-            .map((g) => (
-              <button
-                key={g.id}
-                type="button"
-                aria-pressed={group === g.id}
-                onClick={() => setParam("group", group === g.id ? "" : g.id)}
-                className={`rounded-lg border px-3 py-1.5 text-sm ${group === g.id ? "border-ink bg-ink text-white" : "border-line bg-surface text-muted hover:text-text"}`}
-              >
-                {g.label} <span className="font-mono">{g.count}</span>
-              </button>
-            ))}
-          <label className="ml-auto flex items-center gap-2 text-sm text-muted">
-            <input
-              type="checkbox"
-              checked={harmful}
-              onChange={(e) => setParam("harmful", e.target.checked ? "1" : "")}
-              className="size-4 accent-[#b42318]"
-            />
-            Toxin producers only
-          </label>
+      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-8 sm:py-8">
+        <div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" role="group" aria-label="Group">
+          {[{ id: "", label: "All", count: initial?.total ?? 0 }, ...groups].map((g) => (
+            <button
+              key={g.id || "all"}
+              type="button"
+              aria-pressed={group === g.id}
+              onClick={() => setParams({ group: group === g.id ? "" : g.id })}
+              className={`h-10 shrink-0 rounded-lg border px-3 text-sm ${group === g.id ? "border-ink bg-ink text-white" : "border-line bg-surface text-muted hover:text-text"}`}
+            >
+              {g.label} <span className="font-mono">{waiting ? g.count || "" : groupCounts(g.id)}</span>
+            </button>
+          ))}
         </div>
-
-        {error && <Notice tone="error">{error}</Notice>}
-        {!library && !error && <CardSkeletons />}
-
-        {library && items.length === 0 && (
-          <EmptyState title="No genera match" action={<ButtonLink href="/contribute" variant="secondary">Contribute a new genus</ButtonLink>}>
-            Try another search, or submit an observation so a reviewer can add it.
-          </EmptyState>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <FilterSelect id="filter-water" label="Water type" value={water} onChange={(v) => setParams({ water: v })}>
+            <option value="">Any water</option>
+            {(Object.keys(WATER_LABELS) as Water[]).map((w) => (
+              <option key={w} value={w}>
+                {WATER_LABELS[w]}
+                {waiting ? "" : ` (${waterCounts(w)})`}
+              </option>
+            ))}
+          </FilterSelect>
+          <FilterSelect id="filter-risk" label="Toxin risk" value={risk} onChange={(v) => setParams({ risk: v, harmful: "" })}>
+            <option value="">Any risk</option>
+            {RISKS.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.label}
+                {waiting ? "" : ` (${riskCounts(r)})`}
+              </option>
+            ))}
+          </FilterSelect>
+          <FilterSelect id="sort" label="Sort" value={sort} onChange={(v) => setParams({ sort: v })}>
+            <option value="">{query.trim() ? "Best match first" : "Common first"}</option>
+            <option value="az">A to Z</option>
+          </FilterSelect>
+          <p className="flex-1 basis-[calc(50%-4px)] text-right text-sm text-muted sm:ml-auto sm:flex-none sm:basis-auto" aria-live="polite">
+            {waiting && filtered ? "Loading…" : `${total} ${total === 1 ? "genus" : "genera"}`}
+          </p>
+        </div>
+        {risk && risk !== "none" && (
+          <p className="mt-3 text-sm text-muted">
+            Includes genera that harm fish, shellfish or water quality without being toxic to people. Each record says which.
+          </p>
         )}
 
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {items.map((s, index) => (
-            <li key={s.genus}>
-              <Link
-                href={`/species/${encodeURIComponent(s.genus)}`}
-                className="flex h-full flex-col overflow-hidden rounded-xl border border-line bg-surface transition-colors hover:border-line-strong"
-              >
-                <div className="aspect-[5/3] overflow-hidden bg-ink-raised">
-                  <Thumbnail src={s.thumbnail} genus={s.genus} priority={index < 6} />
+        <div className="mt-6">
+          {error && <Notice tone="error">{error}</Notice>}
+          {waiting && !visible.length && !error && <CardSkeletons />}
+          {fuzzy && items.length > 0 && (
+            <Notice className="mb-4" title={`No match for “${query.trim()}”`}>
+              Showing genera with a similar spelling.
+            </Notice>
+          )}
+
+          {!waiting && items.length === 0 && (
+            <EmptyState
+              title="No genera match"
+              action={
+                <div className="flex flex-wrap justify-center gap-2">
+                  <Button onClick={clearAll}>Clear search and filters</Button>
+                  <ButtonLink href="/contribute" variant="secondary">Contribute a new genus</ButtonLink>
                 </div>
-                <div className="flex flex-1 flex-col p-5">
-                  <div className="flex items-start justify-between gap-3">
-                    <h2 className="flex items-center gap-2 font-serif text-2xl leading-tight italic">
-                      {s.genus}
-                      {isAdmin && s.review_status === "draft" && (
-                        <span className="size-1.5 shrink-0 rounded-full bg-[#d9c27a]" title="Draft: not yet reviewed" aria-label="Draft record" />
-                      )}
-                    </h2>
-                    <RiskBadge level={s.risk_level} />
-                  </div>
-                  <p className="mt-1 text-sm text-muted">{[s.phylum, s.family].filter(Boolean).join(" · ")}</p>
-                  <p className="mt-3 line-clamp-3 text-[15px] leading-relaxed text-[#2b3631]">{s.description}</p>
-                  <div className="mt-auto flex gap-4 pt-4 text-xs text-muted">
-                    {s.water_type && <span>{s.water_type}</span>}
-                    {s.species_count > 0 && (
-                      <span>
-                        <span className="font-mono">{s.species_count}</span> species listed
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </Link>
-            </li>
-          ))}
-        </ul>
+              }
+            >
+              Try a genus, a common name such as “sea lettuce”, or a toxin such as “saxitoxin”.
+            </EmptyState>
+          )}
+
+          <ul className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+            {visible.map((s, index) => (
+              <li key={s.genus}>
+                <Card s={s} priority={index < 6} isAdmin={isAdmin} />
+              </li>
+            ))}
+          </ul>
+
+          {!waiting && items.length > count && (
+            <div className="mt-8 flex flex-col items-center gap-2">
+              <Button variant="secondary" onClick={showMore}>
+                Show {Math.min(PAGE, items.length - count)} more
+              </Button>
+              <p className="text-sm text-muted">
+                {count} of {items.length} shown
+              </p>
+            </div>
+          )}
+        </div>
       </div>
     </>
   );
@@ -240,8 +362,8 @@ function WithSearchParams({ initial }: { initial: Library | null }) {
 const NO_FILTERS = new URLSearchParams();
 
 /**
- * The page is pre-rendered with the full, unfiltered list as the Suspense
- * fallback, so cards are in the HTML; the URL's filters apply once it hydrates.
+ * The page is pre-rendered with the first unfiltered cards as the Suspense
+ * fallback, so they are in the HTML; the URL's filters apply once it hydrates.
  */
 export default function LibraryView({ initial }: { initial: Library | null }) {
   return (
