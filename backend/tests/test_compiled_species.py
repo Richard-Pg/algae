@@ -23,8 +23,9 @@ class CompiledSpeciesTests(unittest.TestCase):
         self.assertEqual(self._info({"genus": "Microcystis", "review_status": "reviewed"})["source"], "curated")
         self.assertEqual(self._info({"genus": "Microcystis"})["source"], "curated")
 
-    def test_thumbnail_falls_back_to_credited_images(self):
-        self.assertEqual(species.thumbnail_of({"reference_images": ["a.jpg"], "image_credits": [{"thumb": "b.jpg"}]}), "a.jpg")
+    def test_thumbnail_prefers_credited_images(self):
+        self.assertEqual(species.thumbnail_of({"reference_images": ["a.jpg"], "image_credits": [{"thumb": "b.jpg"}]}), "b.jpg")
+        self.assertEqual(species.thumbnail_of({"reference_images": ["a.jpg"], "image_credits": []}), "a.jpg")
         self.assertEqual(species.thumbnail_of({"reference_images": [], "image_credits": [{"url": "c.jpg", "thumb": "c-small.jpg"}]}), "c-small.jpg")
         self.assertIsNone(species.thumbnail_of({}))
 
