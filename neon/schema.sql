@@ -89,3 +89,11 @@ CREATE TABLE public.legacy_users (
     claimed_at TIMESTAMPTZ
 );
 CREATE UNIQUE INDEX idx_legacy_users_email ON public.legacy_users (lower(email));
+
+-- One-time tickets the backend hands to the `images` function (neon/functions/images),
+-- which signs storage links. Only a hash of each ticket is kept.
+CREATE TABLE public.storage_tickets (
+    hash TEXT PRIMARY KEY,
+    links JSONB NOT NULL,
+    expires_at TIMESTAMPTZ NOT NULL
+);

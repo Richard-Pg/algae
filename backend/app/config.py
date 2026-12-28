@@ -35,6 +35,7 @@ def env_int(name: str, default: int) -> int:
 # Public addresses of the production Neon project (not secrets). Override them to use another project.
 NEON_AUTH_URL = "https://ep-orange-rain-bo0s4cpg.neonauth.c-11.us-east-2.aws.neon.tech/neondb/auth"
 NEON_STORAGE_URL = "https://br-ancient-term-bo41o50u.storage.c-11.us-east-2.aws.neon.tech"
+NEON_IMAGES_URL = "https://br-ancient-term-bo41o50u-images.compute.c-11.us-east-2.aws.neon.tech/"
 
 
 class Settings:
@@ -44,6 +45,8 @@ class Settings:
         self.neon_auth_url = env("NEON_AUTH_BASE_URL", NEON_AUTH_URL).rstrip("/")
         self.s3_endpoint = env("AWS_ENDPOINT_URL_S3", NEON_STORAGE_URL).rstrip("/")
         self.s3_region = env("AWS_REGION", "us-east-2")
+        # Without a key, the `images` function signs storage links instead.
+        self.images_signer_url = env("IMAGES_SIGNER_URL", NEON_IMAGES_URL)
         self.s3_key_id = env("AWS_ACCESS_KEY_ID")
         self.s3_secret = env("AWS_SECRET_ACCESS_KEY")
 
