@@ -3,16 +3,17 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, ArrowRight, Check, Copy, FileImage, Link2, Lock, Plus, Send } from "lucide-react";
+import { AlertTriangle, ArrowRight, Check, Copy, FileImage, Link2, Lock, Plus, Send, ShieldQuestion } from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Notice, Panel, PanelHeader, SpeciesName } from "@/components/ui/Primitives";
 import { SourceTag, type SourceKind } from "@/components/ui/Tags";
 import { Tabs } from "@/components/ui/Tabs";
 import { EcologyPanel, KeyFacts, ReferenceList, TaxonomyPanel, ToxinPanel } from "@/components/species/DataPanels";
-import { creditImages, DistributionPanel, ImageGallery, type GalleryImage } from "@/components/species/GbifPanels";
+import { creditImages, DistributionPanel, gbifImages, ImageGallery, uniqueImages, type GalleryImage } from "@/components/species/GbifPanels";
 import { useAuth } from "@/contexts/AuthContext";
 import { api } from "@/lib/api";
 import { confidenceBand, formatDate, imageTypeLabel, percent, riskTone, scientificName, shortId } from "@/lib/format";
+import { CDC_HAB_URL, isSystemError, isToxicGenus, safetyAdvice, type SafetyAdvice } from "@/lib/toxin";
 import type { Candidate, Identification } from "@/lib/types";
 import { useGbif } from "@/lib/useGbif";
 
@@ -64,6 +65,60 @@ function SpecimenImage({ url, name }: { url?: string | null; name?: string | nul
   );
 }
 
+const adviceStyle = {
+  high: "border-risk-high-line bg-risk-high-tint",
+  medium: "border-risk-medium-line bg-risk-medium-tint",
+  low: "border-line bg-surface",
+  none: "border-line bg-surface",
+  unknown: "border-line bg-surface",
+};
+
+/** Answers the first question most people have, before the taxonomy. */
+function SafetyPanel({ advice, uncertain, alternative }: { advice: SafetyAdvice; uncertain: boolean; alternative?: string }) {
+  const serious = advice.tone === "high" || advice.tone === "medium";
+  const Icon = serious ? AlertTriangle : ShieldQuestion;
+  return (
+    <section aria-labelledby="safety-heading" className={`border-b ${adviceStyle[advice.tone]}`}>
+      <div className="mx-auto grid max-w-7xl gap-x-12 gap-y-6 px-4 py-8 sm:px-8 lg:grid-cols-2">
+        <div>
+          <p className="label">Is it harmful?</p>
+          <h2 id="safety-heading" className="mt-2 flex items-start gap-3 text-2xl leading-tight font-semibold">
+            <Icon
+              aria-hidden
+              className={`mt-0.5 size-6 shrink-0 ${advice.tone === "high" ? "text-risk-high" : advice.tone === "medium" ? "text-risk-medium" : "text-muted"}`}
+            />
+            {advice.headline}
+          </h2>
+          <p className="mt-3 text-base leading-relaxed">{advice.summary}</p>
+          {alternative && (
+            <p className="mt-3 text-base leading-relaxed">
+              <span className="font-semibold">Check the alternatives.</span> <span className="italic">{alternative}</span>, also
+              listed above, can produce toxins.
+            </p>
+          )}
+          {uncertain && (
+            <p className="mt-3 text-sm text-muted">This identification is uncertain, so the risk could be higher or lower than shown.</p>
+          )}
+        </div>
+        <div>
+          <p className="label">What to do next</p>
+          <ol className="mt-3 space-y-2.5 text-[15px] leading-relaxed">
+            {advice.steps.map((step, i) => (
+              <li key={step} className="flex gap-3">
+                <span className="mt-0.5 font-mono text-xs leading-5 text-muted">{i + 1}</span>
+                {step}
+              </li>
+            ))}
+          </ol>
+          <a href={CDC_HAB_URL} target="_blank" rel="noreferrer" className="mt-4 inline-block text-sm text-brand underline-offset-2 hover:underline">
+            CDC advice on harmful algal blooms
+          </a>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function ResultView({ result: initial }: { result: Identification }) {
   const router = useRouter();
   const { user, requestSignIn } = useAuth();
@@ -97,21 +152,21 @@ export default function ResultView({ result: initial }: { result: Identification
   const isReal = Boolean(result.id) && result.id !== "local";
   const pageUrl = typeof window !== "undefined" ? window.location.href : "";
 
-  const gallery: GalleryImage[] = [
-    ...(result.image_url ? [{ url: result.image_url, caption: "Your image", source: "yours" as const }] : []),
-    ...(db?.reference_images || []).map((url, i) => ({
+  const gallery = uniqueImages([
+    ...(result.image_url ? [{ url: result.image_url, caption: "Your image", source: "yours" } satisfies GalleryImage] : []),
+    ...(db?.reference_images || []).map((url, i): GalleryImage => ({
       url,
       caption: `${primary?.genus || "Reference"} · reference ${i + 1}`,
-      source: (curated ? "curated" : "community") as SourceKind,
+      source: curated ? "curated" : "community",
     })),
     ...creditImages(db?.image_credits, primary?.genus || "Reference"),
-    ...(gbif.summary?.images || []).map((img) => ({
-      url: img.url,
-      caption: "GBIF specimen photo",
-      source: "gbif" as SourceKind,
-      credit: img.credit,
-    })),
-  ].filter((img, i, all) => all.findIndex((other) => other.url === img.url) === i);
+    ...gbifImages(gbif.summary, primary?.genus || "Reference"),
+  ]);
+
+  const advice = safetyAdvice(primary?.genus || "This genus", toxin, ecology, Boolean(result.is_harmful));
+  const toxicAlternative = ["none", "low", "unknown"].includes(advice.tone)
+    ? candidates.slice(1).find((c) => isToxicGenus(c.genus) && c.genus !== primary?.genus)
+    : undefined;
 
   const citation = `AlgaeAI identification ${shortId(result.id)} (${formatDate(result.created_at) || formatDate(new Date().toISOString())}): ${name}, ${band.label.toLowerCase()} (model confidence ${percent(primary?.confidence)}; ${result.ai_model || "AI model"}). Preliminary AI result; not expert-verified. ${isReal ? pageUrl : ""}`.trim();
 
@@ -145,32 +200,35 @@ export default function ResultView({ result: initial }: { result: Identification
 
   // ------------------------------------------------------------------ not identified
   if (!result.identified) {
+    const ourFault = isSystemError(result.error_message);
     return (
       <section className="on-ink bg-ink text-ink-text">
         <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-8 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
           <SpecimenImage url={result.image_url} name={result.filename} />
           <div>
             <p className="label">Identification result</p>
-            <h1 className="mt-3 font-serif text-5xl leading-tight text-white">No algae recognised</h1>
+            <h1 className="mt-3 font-serif text-5xl leading-tight text-white">{ourFault ? "We couldn't finish this one" : "No algae recognised"}</h1>
             <p className="mt-4 max-w-xl text-lg text-ink-soft">
-              {result.error_message || "The model couldn't find algae or diatoms it recognises in this image."}
+              {ourFault
+                ? "Something went wrong on our side while analysing your image. The image itself is fine, so please try it again."
+                : result.error_message || "The model couldn't find algae or diatoms it recognises in this image."}
             </p>
-            {result.suggestions && (
+            {!ourFault && result.suggestions && (
               <div className="mt-6 max-w-xl rounded-xl border border-ink-line bg-ink-raised p-5">
                 <div className="label">Suggestions for a better image</div>
                 <p className="mt-2 text-[15px] text-ink-text">{result.suggestions}</p>
               </div>
             )}
-            <ul className="mt-6 max-w-xl space-y-2 text-sm text-ink-soft">
+            {!ourFault && <ul className="mt-6 max-w-xl space-y-2 text-sm text-ink-soft">
               {["Focus on one field of view with several cells", "Use 400× or higher for small coccoid cells", "Avoid heavy glare and motion blur"].map((t) => (
                 <li key={t} className="flex gap-2">
                   <Check className="mt-0.5 size-4 shrink-0 text-signal" aria-hidden /> {t}
                 </li>
               ))}
-            </ul>
+            </ul>}
             <div className="mt-8">
               <ButtonLink href="/" variant="signal">
-                <Plus className="size-4" aria-hidden /> Try another image
+                <Plus className="size-4" aria-hidden /> {ourFault ? "Try again" : "Try another image"}
               </ButtonLink>
             </div>
           </div>
@@ -216,7 +274,7 @@ export default function ResultView({ result: initial }: { result: Identification
               </span>
               {harmful && (
                 <span className="rounded-md bg-risk-high-on-ink px-3 py-1 text-[13px] font-semibold text-[#1a0d05]">
-                  HAB species · {toxin.risk_level || "possible"} toxin risk
+                  Can be harmful · {(toxin.risk_level || "possible").toLowerCase()} toxin risk
                 </span>
               )}
               <span className="text-[13px] text-ink-muted">Confidence is the model&apos;s own estimate, not a measured probability.</span>
@@ -264,6 +322,8 @@ export default function ResultView({ result: initial }: { result: Identification
           </div>
         </div>
       </section>
+
+      <SafetyPanel advice={advice} uncertain={band.tone !== "strong"} alternative={toxicAlternative?.genus} />
 
       <div className="sticky top-15 z-30 border-b border-line bg-surface">
         <div className="mx-auto max-w-7xl px-4 sm:px-8">

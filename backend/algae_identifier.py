@@ -5,7 +5,9 @@ Sends images to Gemini for analysis and returns structured algae identification 
 
 import io
 import json
+import logging
 import os
+import re
 import time
 
 from google import genai
@@ -15,7 +17,14 @@ from PIL import Image
 from algae_database import get_species_info
 
 
+log = logging.getLogger(__name__)
+
 DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen"
+MAX_ATTEMPTS = 2
+
+
+class ModelReplyError(RuntimeError):
+    """The model answered, but not with usable JSON. Our fault, not the image's."""
 
 
 def get_gemini_model_name() -> str:
@@ -120,6 +129,23 @@ If the image does not appear to contain algae or is unrecognizable:
 """
 
 
+def parse_reply(text: str) -> dict:
+    """Read the model's JSON, tolerating code fences, stray prose and trailing commas."""
+    cleaned = (text or "").strip()
+    start, end = cleaned.find("{"), cleaned.rfind("}")
+    if start == -1 or end <= start:
+        raise ModelReplyError("no JSON object in the reply")
+    cleaned = cleaned[start:end + 1]
+    for candidate in (cleaned, re.sub(r",(\s*[}\]])", r"\1", cleaned)):
+        try:
+            result = json.loads(candidate, strict=False)
+        except ValueError:
+            continue
+        if isinstance(result, dict) and "identified" in result:
+            return result
+    raise ModelReplyError("the reply is not valid JSON")
+
+
 def _as_fraction(value) -> float:
     try:
         number = float(value)
@@ -154,7 +180,7 @@ def _database_view(db_info: dict) -> dict:
     keys = [
         "taxonomy", "toxin", "ecology", "description", "morphology",
         "common_species", "reference_images", "references",
-        "source", "is_fallback", "gbif_key", "gbif_name",
+        "image_credits", "source", "is_fallback", "gbif_key", "gbif_name",
     ]
     return {key: db_info.get(key) for key in keys if key in db_info}
 
@@ -180,34 +206,28 @@ async def identify_algae(image_bytes: bytes, filename: str = "image.jpg", normal
     # Only supported options are set; sampling controls are ignored by this model family.
     model_name = get_gemini_model_name()
     thinking_level = get_thinking_level()
-    config_args = {"max_output_tokens": 4096, "response_mime_type": "application/json"}
+    config_args = {"max_output_tokens": 8192, "response_mime_type": "application/json"}
     if thinking_level:
         config_args["thinking_config"] = types.ThinkingConfig(thinking_level=thinking_level.upper())
     started = time.perf_counter()
+    result = None
     async with create_gemini_client().aio as client:
-        response = await client.models.generate_content(
-            model=model_name,
-            contents=[IDENTIFICATION_PROMPT, image_part],
-            config=types.GenerateContentConfig(**config_args),
-        )
+        for attempt in range(1, MAX_ATTEMPTS + 1):
+            response = await client.models.generate_content(
+                model=model_name,
+                contents=[IDENTIFICATION_PROMPT, image_part],
+                config=types.GenerateContentConfig(**config_args),
+            )
+            try:
+                result = parse_reply(response.text)
+                break
+            except ModelReplyError as exc:
+                candidates = getattr(response, "candidates", None) or [None]
+                reason = getattr(candidates[0], "finish_reason", None)
+                log.warning("Unusable model reply (attempt %s of %s, finish: %s): %s", attempt, MAX_ATTEMPTS, reason, exc)
+                if attempt == MAX_ATTEMPTS:
+                    raise
     latency_ms = round((time.perf_counter() - started) * 1000)
-
-    text = (response.text or "").strip()
-    try:
-        result = json.loads(text)
-    except (json.JSONDecodeError, ValueError):
-        cleaned = text
-        if cleaned.startswith("```"):
-            cleaned = cleaned.split("\n", 1)[-1].rsplit("```", 1)[0].strip()
-        try:
-            result = json.loads(cleaned)
-        except (json.JSONDecodeError, ValueError) as exc:
-            result = {
-                "identified": False,
-                "error_message": f"The AI response could not be read ({exc}). Please try again.",
-                "image_quality": "unknown",
-                "image_type": "unknown",
-            }
 
     result = normalize_result(result)
 

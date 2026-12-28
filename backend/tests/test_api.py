@@ -10,7 +10,7 @@ import app.auth
 import app.db
 import app.storage
 from app.config import get_settings
-from app.rate_limit import identify_limiter
+from app.rate_limit import ATTEMPTS_PER_ALLOWED, attempt_limiter, identify_limiter
 from main import app as fastapi_app
 from tests.fakes import FakeDatabase
 
@@ -50,6 +50,7 @@ class ApiTestCase(unittest.TestCase):
         self.db = FakeDatabase()
         app.db._client = self.db
         identify_limiter.reset()
+        attempt_limiter.reset()
         self.patches = [
             patch.object(app.auth, "verify_access_token", side_effect=fake_verify),
             patch.object(app.storage, "_client", return_value=self.db.s3),
@@ -97,8 +98,21 @@ class IdentifyTests(ApiTestCase):
 
     def test_failed_identification_does_not_use_quota(self):
         with patch.object(algae_identifier, "identify_algae", new=AsyncMock(side_effect=RuntimeError("boom"))):
-            self.assertEqual(self.identify().status_code, 502)
+            response = self.identify()
+        self.assertEqual(response.status_code, 502)
+        self.assertEqual(response.json()["detail"]["code"], "model_error")
+        self.assertNotIn("boom", response.text)
+        self.assertEqual(self.db.store.get("identification_history", []), [])
         self.assertEqual(self.client.get("/api/quota").json()["remaining"], get_settings().anon_daily_limit)
+
+    def test_unrecognised_images_are_free_but_attempts_are_capped(self):
+        limit = get_settings().anon_daily_limit
+        nothing = {"identified": False, "error_message": "No algae visible"}
+        with patch.object(algae_identifier, "identify_algae", new=AsyncMock(side_effect=lambda *a, **k: dict(nothing))):
+            for _ in range(limit * ATTEMPTS_PER_ALLOWED):
+                body = self.identify().json()
+                self.assertEqual(body["quota"]["remaining"], limit)
+            self.assertEqual(self.identify().status_code, 429)
 
     def test_private_results_are_hidden_from_other_users_until_shared(self):
         result_id = self.identify(auth("token-alice")).json()["id"]

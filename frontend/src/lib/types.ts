@@ -150,6 +150,10 @@ export interface SpeciesSummary {
   produces_toxin: boolean;
   water_type?: string;
   species_count: number;
+  updated_at?: string;
+  class?: string;
+  species?: string[];
+  toxin_note?: string;
   thumbnail?: string | null;
   description: string;
   review_status?: "draft" | "reviewed";
@@ -159,6 +163,12 @@ export interface SpeciesGroup {
   id: string;
   label: string;
   count: number;
+}
+
+export interface Library {
+  items: SpeciesSummary[];
+  total: number;
+  groups: SpeciesGroup[];
 }
 
 export interface SpeciesRecord extends DatabaseInfo {

@@ -232,7 +232,7 @@ function Detail({ s, onReviewed, onUpdated }: { s: Submission; onReviewed: (msg:
                       <tr key={r.label} className={diff ? "bg-risk-medium-tint/60" : ""}>
                         <th scope="row" className="px-3 py-2.5 align-top font-normal text-muted">
                           {r.label}
-                          {diff && <span className="mt-0.5 block text-[11px] text-risk-medium">differs</span>}
+                          {diff && <span className="mt-0.5 block text-xs text-risk-medium">differs</span>}
                         </th>
                         <td className="px-3 py-2.5 align-top">{r.contributor || <span className="text-muted">—</span>}</td>
                         <td className="px-3 py-2.5 align-top text-[#2b3631]">{r.ai || <span className="text-muted">—</span>}</td>

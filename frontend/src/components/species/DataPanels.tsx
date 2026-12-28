@@ -3,6 +3,7 @@ import { ExternalLink } from "lucide-react";
 import { KeyValue, Panel, PanelHeader } from "@/components/ui/Primitives";
 import { SourceTag, type SourceKind } from "@/components/ui/Tags";
 import { riskTone, yesNo } from "@/lib/format";
+import { formsBlooms, healthNote, NO_TOXIN_LABEL } from "@/lib/toxin";
 import type { EcologyInfo, Reference, Taxonomy, ToxinInfo } from "@/lib/types";
 
 const RANKS: (keyof Taxonomy)[] = ["kingdom", "phylum", "class", "order", "family", "genus", "species"];
@@ -34,7 +35,7 @@ const riskText: Record<string, string> = {
   high: "text-risk-high",
   medium: "text-risk-medium",
   low: "text-brand",
-  none: "text-brand",
+  none: "text-text",
   unknown: "text-muted",
 };
 
@@ -43,21 +44,21 @@ export function KeyFacts({ toxin, ecology }: { toxin: ToxinInfo; ecology: Ecolog
   const tone = riskTone(toxin.risk_level);
   const hot = tone === "high" || tone === "medium";
   const card = (label: string, value: ReactNode, sub?: string, extra = "") => (
-    <div className={`min-w-0 rounded-xl border p-4 sm:p-5 ${extra || "border-line bg-surface"}`}>
+    <div className={`min-w-0 rounded-xl border p-5 ${extra || "border-line bg-surface"}`}>
       <div className="label">{label}</div>
-      <div className="mt-2 text-lg leading-tight font-semibold [overflow-wrap:anywhere] hyphens-auto sm:text-2xl">{value}</div>
+      <div className="mt-2 text-xl leading-tight font-semibold break-words">{value}</div>
       {sub && <div className="mt-1 text-sm text-muted">{sub}</div>}
     </div>
   );
   return (
-    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+    <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
       {card(
         "Toxin risk",
-        <span className={riskText[tone]}>{toxin.risk_level || "Unknown"}</span>,
-        toxin.toxin_type && toxin.toxin_type !== "None" ? toxin.toxin_type : yesNo(toxin.produces_toxin) === "No" ? "No known toxins" : undefined,
+        <span className={riskText[tone]}>{tone === "none" ? NO_TOXIN_LABEL : toxin.risk_level || "Unknown"}</span>,
+        tone === "none" ? "Not a water safety test" : toxin.toxin_type && toxin.toxin_type !== "None" ? toxin.toxin_type : undefined,
         hot ? (tone === "high" ? "border-risk-high-line bg-risk-high-tint" : "border-risk-medium-line bg-risk-medium-tint") : "",
       )}
-      {card("Bloom temperature", <span className="font-mono text-xl">{ecology.temperature_range || "—"}</span>, ecology.seasonal_pattern)}
+      {card(formsBlooms(ecology) ? "Bloom temperature" : "Temperature range", <span className="font-mono">{ecology.temperature_range || "—"}</span>, ecology.seasonal_pattern)}
       {card("Water type", ecology.water_type || "—", ecology.habitat)}
       {card("Indicator of", ecology.indicator_of || "—", ecology.nutrient_preference)}
     </div>
@@ -65,6 +66,26 @@ export function KeyFacts({ toxin, ecology }: { toxin: ToxinInfo; ecology: Ecolog
 }
 
 export function ToxinPanel({ toxin, source }: { toxin: ToxinInfo; source: SourceKind }) {
+  const note = healthNote(toxin);
+  if (riskTone(toxin.risk_level) === "none") {
+    return (
+      <Panel>
+        <PanelHeader title="Toxins and health">
+          <SourceTag kind={source} />
+        </PanelHeader>
+        <p className="text-[15px] font-semibold">{NO_TOXIN_LABEL}</p>
+        <p className="mt-1 text-[15px] leading-relaxed text-muted">
+          We have no record of this genus producing toxins. Don&apos;t use that to judge whether water is safe: other
+          species in the same water may be toxic.
+        </p>
+        {note && (
+          <dl className="mt-5">
+            <KeyValue label="Other effects">{note}</KeyValue>
+          </dl>
+        )}
+      </Panel>
+    );
+  }
   return (
     <Panel>
       <PanelHeader title="Toxins and health">
@@ -77,9 +98,9 @@ export function ToxinPanel({ toxin, source }: { toxin: ToxinInfo; source: Source
           <span className={`font-semibold ${riskText[riskTone(toxin.risk_level)]}`}>{toxin.risk_level || "Unknown"}</span>
         </KeyValue>
       </dl>
-      {toxin.health_effects && (
+      {note && (
         <dl className="mt-5">
-          <KeyValue label="Health effects">{toxin.health_effects}</KeyValue>
+          <KeyValue label="Health effects">{note}</KeyValue>
         </dl>
       )}
     </Panel>

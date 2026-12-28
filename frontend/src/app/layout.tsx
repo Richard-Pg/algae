@@ -3,14 +3,18 @@ import "./globals.css";
 import Providers from "@/components/Providers";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import { SITE_URL } from "@/lib/server/library";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "AlgaeAI — identify algae and diatoms",
     template: "%s · AlgaeAI",
   },
   description:
-    "Identify algae and diatoms from microscope or bloom photos, check toxin risk and ecology, and contribute reviewed observations to an open algae database.",
+    "Identify algae and diatoms from microscope or bloom photos, check toxin risk and ecology, and contribute observations to an open algae library.",
+  openGraph: { type: "website", siteName: "AlgaeAI" },
+  twitter: { card: "summary_large_image" },
   keywords: ["algae", "diatom", "identification", "cyanobacteria", "harmful algal bloom", "microscopy", "phytoplankton"],
 };
 

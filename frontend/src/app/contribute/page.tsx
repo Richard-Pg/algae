@@ -47,6 +47,80 @@ const EMPTY: FormState = {
   user_notes: "",
 };
 
+/** What visitors see before signing in: what we ask for, what happens next, and how credit works. */
+function ContributeIntro({ genus, onSignIn }: { genus: string; onSignIn: () => void }) {
+  const example: [string, string][] = [
+    ["Genus and species", "Dolichospermum flos-aquae"],
+    ["What you saw", "Coiled chains of round cells, larger clear cells at intervals, faint mucilage"],
+    ["Sample", "Lake surface, net haul, 14 July"],
+    ["Microscope", "Bright field, 400×"],
+    ["Reference", "A link or citation that supports the name, if you have one"],
+  ];
+  const steps: [string, string][] = [
+    ["Add your image and notes", "Only a photo and a genus are required. Your notes are kept as a draft on this device."],
+    ["A reviewer checks it", "They may approve it, ask you a question or decline it with a reason. You get an email either way."],
+    ["It joins the open library", "Your observation appears on the genus page with your name, and your photo helps others compare."],
+  ];
+  return (
+    <>
+      <section className="on-ink bg-ink text-ink-text">
+        <div className="mx-auto max-w-7xl px-4 pt-12 pb-12 sm:px-8">
+          <p className="label">Contribute an observation</p>
+          <h1 className="mt-3 max-w-3xl font-serif text-4xl leading-[1.05] text-white sm:text-6xl">
+            {genus ? (
+              <>
+                Add what you know about <em>{genus}</em>
+              </>
+            ) : (
+              "Add your sample to the open library"
+            )}
+          </h1>
+          <p className="mt-4 max-w-2xl text-lg text-ink-soft">
+            Good photos with a place, a date and a magnification are what the library needs most. You don&apos;t have to be a
+            specialist.
+          </p>
+          <div className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-3">
+            <Button variant="signal" onClick={onSignIn}>
+              Sign in to start
+            </Button>
+            <span className="text-sm text-ink-muted">A free account lets us credit you and tell you the outcome.</span>
+          </div>
+        </div>
+      </section>
+      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-8 lg:grid-cols-2">
+        <section aria-labelledby="how-heading">
+          <h2 id="how-heading" className="text-xl font-semibold">What happens to it</h2>
+          <ol className="mt-5 space-y-6">
+            {steps.map(([title, body], i) => (
+              <li key={title} className="flex gap-4">
+                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-tint font-mono text-sm text-brand">{i + 1}</span>
+                <div>
+                  <h3 className="font-semibold">{title}</h3>
+                  <p className="mt-1 text-[15px] leading-relaxed text-muted">{body}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+        <section aria-labelledby="example-heading">
+          <h2 id="example-heading" className="text-xl font-semibold">What a useful observation looks like</h2>
+          <Panel className="mt-5">
+            <dl className="divide-y divide-line">
+              {example.map(([term, value]) => (
+                <div key={term} className="grid gap-1 py-3 first:pt-0 last:pb-0 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-4">
+                  <dt className="text-sm text-muted">{term}</dt>
+                  <dd className="text-[15px]">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </Panel>
+          <p className="mt-3 text-sm text-muted">An illustration, not a real record.</p>
+        </section>
+      </div>
+    </>
+  );
+}
+
 const DRAFT_KEY = "algaeai:contribute-draft";
 const STEPS = ["Specimen", "Evidence", "Collection", "Review"];
 
@@ -295,14 +369,10 @@ function ContributeContent() {
   if (authLoading) return <PageLoading />;
   if (!user) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-20">
-        <EmptyState
-          title="Sign in to contribute"
-          action={<Button onClick={() => requestSignIn("Sign in to submit observations to the open database.")}>Sign in</Button>}
-        >
-          Observations are reviewed before they join the open species library, and approved ones are credited to you.
-        </EmptyState>
-      </div>
+      <ContributeIntro
+        genus={params.get("genus") || ""}
+        onSignIn={() => requestSignIn("Sign in to submit observations to the open database.")}
+      />
     );
   }
   if (loading) return <PageLoading />;

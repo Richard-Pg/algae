@@ -92,7 +92,7 @@
 @layer components {
   /* Small uppercase mono label used above values and panels. */
   .label {
-    @apply font-mono text-[11px] font-medium tracking-[0.08em] text-muted uppercase;
+    @apply font-mono text-xs font-medium tracking-[0.06em] text-muted uppercase;
   }
   .on-ink .label {
     @apply text-ink-muted;

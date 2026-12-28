@@ -100,12 +100,43 @@ class GeminiIdentificationTests(unittest.TestCase):
         self.assertTrue(image_part.inline_data.data.startswith(b"\x89PNG"))
 
         config = request["config"]
-        self.assertEqual(config.max_output_tokens, 4096)
+        self.assertEqual(config.max_output_tokens, 8192)
         self.assertEqual(config.response_mime_type, "application/json")
         self.assertIsNone(config.temperature)
         self.assertIsNone(config.thinking_config)
         self.assertEqual(result["ai_model"], "gemini-4-hydrogen")
         self.assertEqual(result["ai_provider"], "google_gemini")
+
+    def run_with_replies(self, *texts):
+        generate_content = AsyncMock(side_effect=[SimpleNamespace(text=t) for t in texts])
+        client = SimpleNamespace(aio=AsyncClientContext(
+            SimpleNamespace(models=SimpleNamespace(generate_content=generate_content))
+        ))
+        with (
+            patch.dict(os.environ, {}, clear=True),
+            patch.object(algae_identifier, "create_gemini_client", return_value=client),
+        ):
+            return generate_content, asyncio.run(algae_identifier.identify_algae(make_png_bytes()))
+
+    def test_broken_json_is_retried_once(self):
+        calls, result = self.run_with_replies(
+            '{"identified": false, "error_message": "cut o',
+            '{"identified": false, "error_message": "No algae visible"}',
+        )
+        self.assertEqual(calls.await_count, 2)
+        self.assertEqual(result["error_message"], "No algae visible")
+
+    def test_two_broken_replies_are_a_system_error_not_a_result(self):
+        with self.assertRaises(algae_identifier.ModelReplyError):
+            self.run_with_replies("not json", None)
+
+    def test_reply_parser_repairs_common_slips(self):
+        for text in (
+            '```json\n{"identified": false}\n```',
+            'Here you go: {"identified": false,}',
+            '{"identified": false, "note": "line\nbreak",}',
+        ):
+            self.assertFalse(algae_identifier.parse_reply(text)["identified"])
 
     def test_identified_result_keeps_database_enrichment(self):
         ai_payload = {

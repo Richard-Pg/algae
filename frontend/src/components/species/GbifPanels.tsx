@@ -6,7 +6,7 @@ import { ExternalLink } from "lucide-react";
 import { Dialog } from "@/components/ui/Dialog";
 import { EmptyState, Panel, PanelHeader, Spinner } from "@/components/ui/Primitives";
 import { SourceTag, type SourceKind } from "@/components/ui/Tags";
-import { gbifSpeciesUrl } from "@/lib/gbif";
+import { gbifSpeciesUrl, type GbifSummary } from "@/lib/gbif";
 import type { ImageCredit } from "@/lib/types";
 import type { GbifState } from "@/lib/useGbif";
 import { thumbUrl } from "@/lib/thumb";
@@ -37,6 +37,16 @@ export function DistributionPanel({ gbif }: { gbif: GbifState }) {
         <SourceTag kind="gbif" />
       </PanelHeader>
       <DistributionMap taxonKey={gbif.key} />
+      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+        <span>Fewer records</span>
+        <span className="flex overflow-hidden rounded-sm" aria-hidden>
+          {["#ffff00", "#ffcc00", "#ff9900", "#ff6600", "#d60a00"].map((c) => (
+            <span key={c} className="h-3 w-7" style={{ background: c }} />
+          ))}
+        </span>
+        <span>More records</span>
+        <span className="basis-full sm:ml-auto sm:basis-auto">Blank areas have no records. The genus may still live there.</span>
+      </div>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm text-muted">
         <span>
           <span className="font-mono text-text">{(gbif.summary?.occurrences ?? 0).toLocaleString()}</span> occurrence
@@ -74,6 +84,33 @@ export function creditImages(credits: ImageCredit[] | undefined, genus: string):
       credit: [c.creator, c.license, c.source].filter(Boolean).join(" · "),
       href: c.source_url,
     }));
+}
+
+/** The same iNaturalist photo reaches us both directly and through GBIF, at different sizes. */
+function photoKey(url: string): string {
+  const id = /inaturalist[^/]*\/(?:.*\/)?photos\/(\d+)/.exec(url)?.[1];
+  return id ? `inaturalist:${id}` : url.replace(/^https?:\/\//, "").replace(/\?.*$/, "");
+}
+
+/** Joins image lists, keeping the first copy of each photo. */
+export function uniqueImages(images: GalleryImage[]): GalleryImage[] {
+  const seen = new Set<string>();
+  return images.filter((img) => {
+    const key = photoKey(img.url);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+export function gbifImages(summary: GbifSummary | null, genus: string): GalleryImage[] {
+  return (summary?.images || []).map((img) => ({
+    url: img.url,
+    caption: img.credit ? `${genus} · © ${img.credit}` : `${genus} · photographer not given`,
+    source: "gbif" as const,
+    credit: [img.credit || "photographer not given", img.license || "licence not given", "via GBIF"].join(" · "),
+    href: img.sourceUrl,
+  }));
 }
 
 /** Side-by-side image comparison with a click-to-enlarge view. */
@@ -116,7 +153,7 @@ export function ImageGallery({ images, emptyText }: { images: GalleryImage[]; em
                 {img.caption}
               </span>
               {img.source === "yours" ? (
-                <span className="shrink-0 rounded bg-ink px-1.5 py-0.5 font-mono text-[10px] tracking-wider text-signal uppercase">Yours</span>
+                <span className="shrink-0 rounded bg-ink px-1.5 py-0.5 font-mono text-xs tracking-wide text-signal uppercase">Yours</span>
               ) : (
                 <SourceTag kind={img.source} label={img.sourceLabel} />
               )}
