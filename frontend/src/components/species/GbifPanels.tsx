@@ -92,7 +92,9 @@ export function creditImages(credits: ImageCredit[] | undefined, genus: string):
 /** The same iNaturalist photo reaches us both directly and through GBIF, at different sizes. */
 function photoKey(url: string): string {
   const id = /inaturalist[^/]*\/(?:.*\/)?photos\/(\d+)/.exec(url)?.[1];
-  return id ? `inaturalist:${id}` : url.replace(/^https?:\/\//, "").replace(/\?.*$/, "");
+  if (id) return `inaturalist:${id}`;
+  // The image proxy names the picture and the crop in its query, so that part has to stay.
+  return url.startsWith("https://wsrv.nl/") ? url : url.replace(/^https?:\/\//, "").replace(/\?.*$/, "");
 }
 
 /** Joins image lists, keeping the first copy of each photo. */
