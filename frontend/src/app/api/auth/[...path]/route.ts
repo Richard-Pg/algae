@@ -12,7 +12,7 @@ let handlers: Handlers | null = null;
 function getHandlers(): Handlers | null {
   if (handlers) return handlers;
   const baseUrl = process.env.NEON_AUTH_BASE_URL?.trim() || DEFAULT_BASE_URL;
-  const secret = process.env.NEON_AUTH_COOKIE_SECRET?.trim();
+  const secret = process.env.NEON_AUTH_COOKIE_SECRET?.trim() || process.env.BUILD_COOKIE_SECRET;
   if (!secret || secret.length < 32) return null;
   handlers = createNeonAuth({ baseUrl, cookies: { secret } }).handler();
   return handlers;
