@@ -106,6 +106,8 @@ export function uniqueImages(images: GalleryImage[]): GalleryImage[] {
 export function gbifImages(summary: GbifSummary | null, genus: string): GalleryImage[] {
   return (summary?.images || []).map((img) => ({
     url: img.url,
+    // iNaturalist keeps smaller copies next to each original.
+    thumb: /inaturalist/.test(img.url) ? img.url.replace(/\/original\.(\w+)/, "/medium.$1") : undefined,
     caption: img.credit ? `${genus} · © ${img.credit}` : `${genus} · photographer not given`,
     source: "gbif" as const,
     credit: [img.credit || "photographer not given", img.license || "licence not given", "via GBIF"].join(" · "),

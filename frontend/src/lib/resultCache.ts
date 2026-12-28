@@ -9,7 +9,8 @@ const key = (id: string) => `algaeai:result:${id}`;
 
 export function cacheResult(result: Identification, localPreview?: string | null): string {
   const id = result.id || "local";
-  const value = id === "local" ? { ...result, image_url: result.image_url || localPreview || null } : result;
+  // The preview works until the tab closes, and covers the case where the image itself couldn't be stored.
+  const value = { ...result, image_url: result.image_url || localPreview || null };
   try {
     sessionStorage.setItem(key(id), JSON.stringify(value));
   } catch {

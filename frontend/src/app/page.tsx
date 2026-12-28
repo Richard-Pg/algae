@@ -16,6 +16,55 @@ import { cacheResult } from "@/lib/resultCache";
 import { samplePhotoUrl, SAMPLES, type Sample } from "@/lib/samples";
 import type { Identification, IdentificationSummary, Quota, SpeciesGroup } from "@/lib/types";
 
+/** What AlgaeAI returned for the first sample photo on 27 December 2026, shortened. */
+function ExampleResult() {
+  const sample = SAMPLES[0];
+  return (
+    <section aria-labelledby="example-heading" className="mx-auto max-w-7xl px-4 pt-12 sm:px-8 sm:pt-16">
+      <h2 id="example-heading" className="text-xl font-semibold">What you get back</h2>
+      <p className="mt-1 text-[15px] text-muted">A real result for the first sample photo above, shortened.</p>
+      <div className="mt-5 grid overflow-hidden rounded-2xl border border-line bg-surface lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_minmax(0,3fr)]">
+        <img
+          src={samplePhotoUrl(sample, "medium")}
+          alt="Microscope photo of long, beaded blue-green chains"
+          width={500}
+          height={375}
+          loading="lazy"
+          className="aspect-[3/2] size-full object-cover lg:aspect-auto"
+        />
+        <div className="p-6 sm:p-7">
+          <p className="label">Most likely identification</p>
+          <p className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <Link href="/species/Anabaena" className="text-4xl leading-tight hover:text-brand">
+              <SpeciesName name="Anabaena spp." />
+            </Link>
+            <span className="font-mono text-sm text-muted">91%</span>
+          </p>
+          <p className="mt-4 text-[15px] leading-relaxed">
+            <span className="font-semibold">Why:</span> unbranched chains of barrel-shaped cells, with large resting cells
+            right beside the clear, round ones.
+          </p>
+          <p className="mt-3 text-[15px] leading-relaxed">
+            <span className="font-semibold">Ruled out:</span> <SpeciesName name="Dolichospermum" className="text-lg" />, because
+            the cells have no gas vesicles.
+          </p>
+        </div>
+        <div className="border-t border-risk-medium-line bg-risk-medium-tint p-6 sm:p-7 lg:border-t-0 lg:border-l">
+          <p className="label">Is it harmful?</p>
+          <p className="mt-2 text-lg leading-snug font-semibold">Possibly. Some members of this genus are harmful</p>
+          <p className="mt-3 text-[15px] leading-relaxed">
+            Some strains make anatoxin-a or microcystins. A photo can&apos;t show whether toxins are in the water.
+          </p>
+          <p className="mt-3 text-[15px] leading-relaxed">
+            <span className="font-semibold">Next:</span> keep people and pets out of the water, and ask your local water or
+            health agency for a toxin test.
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 const STEPS = ["Uploading image", "Examining morphology", "Matching the species database"];
 
 export default function IdentifyPage() {
@@ -298,7 +347,9 @@ export default function IdentifyPage() {
         </section>
       )}
 
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-8">
+      <ExampleResult />
+
+      <section className="mx-auto max-w-7xl px-4 pt-6 pb-16 sm:px-8">
         <div className="grid gap-px overflow-hidden rounded-2xl border border-line bg-line md:grid-cols-3">
           {[
             {

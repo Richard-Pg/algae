@@ -35,14 +35,13 @@ def group_of(taxonomy: Optional[dict]) -> str:
 
 
 def thumbnail_of(row: dict) -> Optional[str]:
-    images = row.get("reference_images") or []
-    if images:
-        return images[0]
+    """Credited photos come from fast public servers in a small size, so they go first."""
     for credit in row.get("image_credits") or []:
         url = (credit or {}).get("thumb") or (credit or {}).get("url")
         if url:
             return url
-    return None
+    images = row.get("reference_images") or []
+    return images[0] if images else None
 
 
 def _summary(row: dict) -> dict:
