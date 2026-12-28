@@ -14,6 +14,17 @@ const NAV = [
   { href: "/workspace", label: "My workspace", match: (p: string) => p.startsWith("/workspace") },
 ];
 
+/** How many things wait for this person behind a link. */
+function Count({ n, what }: { n?: number; what: string }) {
+  if (!n) return null;
+  return (
+    <span className="ml-1.5 rounded-full bg-signal px-1.5 py-0.5 font-mono text-xs leading-none font-medium text-ink">
+      {n}
+      <span className="sr-only"> {what}</span>
+    </span>
+  );
+}
+
 export default function Header() {
   const pathname = usePathname() || "/";
   const { user, me, loading, isAdmin, signOut, requestSignIn } = useAuth();
@@ -35,6 +46,8 @@ export default function Header() {
   const nav = isAdmin
     ? [...NAV, { href: "/admin", label: "Review", match: (p: string) => p.startsWith("/admin") }]
     : NAV;
+  const badge = (href: string) =>
+    href === "/admin" ? <Count n={me?.to_review} what="to review" /> : href === "/workspace" ? <Count n={me?.to_revise} what="to revise" /> : null;
   const name = me?.display_name || user?.name || user?.email?.split("@")[0] || "";
 
   return (
@@ -58,6 +71,7 @@ export default function Header() {
                 }`}
               >
                 {item.label}
+{badge(item.href)}
               </Link>
             );
           })}
@@ -135,6 +149,7 @@ export default function Header() {
               className={`block border-b border-ink-line py-3.5 text-base ${item.match(pathname) ? "text-white" : "text-ink-soft"}`}
             >
               {item.label}
+{badge(item.href)}
             </Link>
           ))}
           {user && (

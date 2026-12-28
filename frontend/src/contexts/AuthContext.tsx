@@ -57,7 +57,8 @@ interface AuthContextType {
   /** Email a code that allows choosing a new password. */
   requestPasswordReset: (email: string) => Result;
   resetPassword: (email: string, code: string, newPassword: string) => Result;
-  refreshMe: () => Promise<void>;
+  /** `quiet` updates the counts without showing pages as loading. */
+  refreshMe: (quiet?: boolean) => Promise<void>;
   /** Open the shared sign-in dialog, optionally explaining why. */
   requestSignIn: (message?: string) => void;
   authPrompt: { open: boolean; message?: string };
@@ -73,14 +74,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [authPrompt, setAuthPrompt] = useState<{ open: boolean; message?: string }>({ open: false });
 
-  const refreshMe = useCallback(async () => {
-    setMeLoading(true);
+  const refreshMe = useCallback(async (quiet = false) => {
+    if (!quiet) setMeLoading(true);
     try {
       setMe(await api<Me>("/api/me"));
     } catch {
-      setMe(null);
+      if (!quiet) setMe(null);
     } finally {
-      setMeLoading(false);
+      if (!quiet) setMeLoading(false);
     }
   }, []);
 

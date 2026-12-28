@@ -22,6 +22,7 @@ interface Queue {
 interface NotificationSettings {
   enabled: boolean;
   configured: boolean;
+  failing?: boolean;
   recipient: string;
 }
 
@@ -281,7 +282,7 @@ function Detail({ s, onReviewed, onUpdated }: { s: Submission; onReviewed: (msg:
 
       {reviewable && (
         <section aria-label="Review decision" className="rounded-xl border border-line bg-surface p-5">
-          <Field label="Note to the contributor" htmlFor="review-notes" hint="Sent by email and shown in their workspace. Required when asking for a revision.">
+          <Field label="Note to the contributor" htmlFor="review-notes" hint="Shown in their workspace. Required when asking for a revision.">
             <Textarea id="review-notes" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} />
           </Field>
           {error && <Notice tone="error" className="mt-3">{error}</Notice>}
@@ -303,7 +304,7 @@ function Detail({ s, onReviewed, onUpdated }: { s: Submission; onReviewed: (msg:
 }
 
 export default function AdminPage() {
-  const { user, loading, meLoading, isAdmin, requestSignIn } = useAuth();
+  const { user, loading, meLoading, isAdmin, requestSignIn, refreshMe } = useAuth();
   const [status, setStatus] = useState<SubmissionStatus>("pending");
   const [queue, setQueue] = useState<Queue | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -403,6 +404,12 @@ export default function AdminPage() {
       </section>
 
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-8">
+        {notify?.failing && (
+          <Notice tone="warning" className="mb-4" title="Emails aren't being delivered">
+            The mail server refused our login, so nobody is getting email about contributions. The number next to Review in
+            the menu shows what is waiting, and contributors see your notes in their workspace.
+          </Notice>
+        )}
         {flash && (
           <Notice tone="success" className="mb-4" action={<Button size="sm" variant="ghost" onClick={() => setFlash(null)}>Dismiss</Button>}>
             {flash}
@@ -447,6 +454,7 @@ export default function AdminPage() {
                   s={selected}
                   onReviewed={(msg) => {
                     setFlash(msg);
+                    refreshMe(true);
                     load(status);
                   }}
                   onUpdated={(u) => setQueue((q) => (q ? { ...q, submissions: q.submissions.map((x) => (x.id === u.id ? u : x)) } : q))}
