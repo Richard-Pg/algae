@@ -24,10 +24,18 @@ class CompiledSpeciesTests(unittest.TestCase):
         self.assertEqual(self._info({"genus": "Microcystis"})["source"], "curated")
 
     def test_thumbnail_prefers_credited_images(self):
-        self.assertEqual(species.thumbnail_of({"reference_images": ["a.jpg"], "image_credits": [{"thumb": "b.jpg"}]}), "b.jpg")
-        self.assertEqual(species.thumbnail_of({"reference_images": ["a.jpg"], "image_credits": []}), "a.jpg")
-        self.assertEqual(species.thumbnail_of({"reference_images": [], "image_credits": [{"url": "c.jpg", "thumb": "c-small.jpg"}]}), "c-small.jpg")
-        self.assertIsNone(species.thumbnail_of({}))
+        self.assertEqual(species.cover_of({"reference_images": ["a.jpg"], "image_credits": [{"thumb": "b.jpg"}]})[0], "b.jpg")
+        self.assertEqual(species.cover_of({"reference_images": ["a.jpg"], "image_credits": []})[0], "a.jpg")
+        self.assertEqual(species.cover_of({"reference_images": [], "image_credits": [{"url": "c.jpg", "thumb": "c-small.jpg"}]})[0], "c-small.jpg")
+        self.assertIsNone(species.cover_of({})[0])
+
+    def test_plates_and_no_derivatives_photos_are_shown_whole(self):
+        def fit(**credit):
+            return species._summary({"genus": "X", "image_credits": [{"thumb": "b.jpg", **credit}]})["thumbnail_fit"]
+
+        self.assertIsNone(fit(license="CC BY-NC 4.0"))
+        self.assertEqual(fit(license="CC BY-ND 3.0"), "contain")
+        self.assertEqual(fit(license="CC BY 4.0", fit="contain"), "contain")
 
     def test_summary_carries_review_status(self):
         summary = species._summary({"genus": "Alexandrium", "taxonomy": {"class": "Dinophyceae"}, "review_status": "draft"})

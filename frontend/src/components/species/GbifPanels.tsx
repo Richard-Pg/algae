@@ -69,6 +69,8 @@ export interface GalleryImage {
   sourceLabel?: string;
   credit?: string;
   href?: string;
+  /** Show the whole picture instead of filling the frame. */
+  whole?: boolean;
 }
 
 /** Openly licensed photos stored with a species record, with attribution. */
@@ -78,10 +80,11 @@ export function creditImages(credits: ImageCredit[] | undefined, genus: string):
     .map((c) => ({
       url: c.url,
       thumb: c.thumb,
-      caption: c.creator ? `${genus} · © ${c.creator}` : genus,
+      caption: c.creator ? `${genus} · ${/public domain|CC0|no known/i.test(c.license || "") ? "" : "© "}${c.creator}` : genus,
+      whole: c.fit === "contain" || /-ND\b/.test(c.license || ""),
       source: "gbif" as const,
       sourceLabel: c.source || "GBIF",
-      credit: [c.creator, c.license, c.source].filter(Boolean).join(" · "),
+      credit: [c.note, c.creator, c.license, c.source].filter(Boolean).join(" · "),
       href: c.source_url,
     }));
 }
@@ -131,15 +134,15 @@ export function ImageGallery({ images, emptyText }: { images: GalleryImage[]; em
             <button
               type="button"
               onClick={() => setOpen(img)}
-              className={`block aspect-square w-full overflow-hidden rounded-lg ${img.source === "yours" ? "bg-ink ring-2 ring-signal" : "bg-paper"}`}
+              className={`block aspect-square w-full overflow-hidden rounded-lg ${img.source === "yours" ? "bg-ink ring-2 ring-signal" : img.whole ? "bg-ink-raised" : "bg-paper"}`}
               aria-label={`Enlarge: ${img.caption}`}
             >
               <img
-                src={thumbUrl(img.thumb || img.url, 480, 480) || img.url}
+                src={thumbUrl(img.thumb || img.url, 480, img.whole ? undefined : 480) || img.url}
                 alt={img.caption}
                 loading="lazy"
                 decoding="async"
-                className="size-full object-cover transition-transform duration-300 hover:scale-[1.03]"
+                className={`size-full transition-transform duration-300 ${img.whole ? "object-contain" : "object-cover hover:scale-[1.03]"}`}
                 onError={(e) => {
                   // Resized copy failed: try the original once before giving up on the photo.
                   const el = e.currentTarget;
