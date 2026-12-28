@@ -193,5 +193,7 @@ export interface Me {
   email: string;
   display_name: string;
   is_admin: boolean;
+  to_review?: number;
+  to_revise?: number;
   stats: { identifications: number; harmful: number };
 }

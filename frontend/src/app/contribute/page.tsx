@@ -58,7 +58,7 @@ function ContributeIntro({ genus, onSignIn }: { genus: string; onSignIn: () => v
   ];
   const steps: [string, string][] = [
     ["Add your image and notes", "Only a photo and a genus are required. Your notes are kept as a draft on this device."],
-    ["A reviewer checks it", "They may approve it, ask you a question or decline it with a reason. You get an email either way."],
+    ["A reviewer checks it", "They may approve it, ask you a question or decline it with a reason. You see the answer in your workspace."],
     ["It joins the open library", "Your observation appears on the genus page with your name, and your photo helps others compare."],
   ];
   return (
@@ -213,7 +213,7 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
 }
 
 function ContributeContent() {
-  const { user, loading: authLoading, requestSignIn } = useAuth();
+  const { user, loading: authLoading, requestSignIn, refreshMe } = useAuth();
   const params = useSearchParams();
   const fromId = params.get("from");
   const editId = params.get("edit");
@@ -351,6 +351,7 @@ function ContributeContent() {
         localStorage.removeItem(DRAFT_KEY);
         setDone("created");
       }
+      refreshMe(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Submission failed. Please try again.");
     } finally {
@@ -390,7 +391,7 @@ function ContributeContent() {
             </div>
           }
         >
-          A reviewer will check it and you&apos;ll get an email when it&apos;s approved, returned for changes, or declined.
+          A reviewer will check it. Your workspace shows when it&apos;s approved, returned for changes or declined.
         </EmptyState>
       </div>
     );

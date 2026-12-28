@@ -12,7 +12,7 @@ class _Query:
         self.store, self.table = store, table
         self.filters, self.op, self.payload = [], "select", None
         self.count_mode, self.head = None, False
-        self._order, self._range, self._limit = None, None, None
+        self._order, self._range, self._limit, self._single = None, None, None, False
 
     # builders -----------------------------------------------------------
     def select(self, *_cols, count=None, head=False):
@@ -56,7 +56,7 @@ class _Query:
         return self
 
     def single(self):
-        self._limit = 1
+        self._limit, self._single = 1, True
         return self
 
     # evaluation ---------------------------------------------------------
@@ -104,6 +104,8 @@ class _Query:
             matched = matched[self._range[0]: self._range[1] + 1]
         if self._limit is not None:
             matched = matched[: self._limit]
+        if self._single:
+            return SimpleNamespace(data=copy.deepcopy(matched[0]) if matched else None, count=None)
         return SimpleNamespace(data=[] if self.head else copy.deepcopy(matched), count=total if self.count_mode else None)
 
 

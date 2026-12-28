@@ -3,7 +3,7 @@
 import logging
 import os
 import smtplib
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 
 from app.config import env, env_flag, env_int, get_settings
@@ -11,6 +11,8 @@ from app.db import get_db
 
 log = logging.getLogger(__name__)
 SETTING_KEY = "contribution_email_notifications"
+STATUS_KEY = "email_delivery_status"
+RETRY_AFTER = timedelta(hours=1)
 
 
 def smtp_configured() -> bool:
@@ -38,9 +40,37 @@ def set_notifications_enabled(enabled: bool) -> None:
     }).execute()
 
 
+def login_refused_since() -> datetime | None:
+    """When the mail server last refused our login, or None if sending works as far as we know."""
+    try:
+        row = get_db().table("admin_settings").select("value").eq("key", STATUS_KEY).single().execute()
+        since = ((row.data or {}).get("value") or {}).get("login_refused_at")
+        return datetime.fromisoformat(since) if since else None
+    except Exception as exc:
+        log.info("Email status lookup failed: %s", exc)
+        return None
+
+
+def _set_login_refused(at: datetime | None) -> None:
+    try:
+        now = datetime.now(timezone.utc)
+        get_db().table("admin_settings").upsert({
+            "key": STATUS_KEY,
+            "value": {"login_refused_at": at.isoformat() if at else None},
+            "updated_at": now.isoformat(),
+        }).execute()
+    except Exception as exc:
+        log.info("Saving the email status failed: %s", exc)
+
+
 def _send(to: str, subject: str, body: str) -> None:
     if not smtp_configured() or not to:
         log.info("Email skipped (SMTP not configured or no recipient): %s", subject)
+        return
+    # A refused login won't fix itself in minutes; don't make people wait for it each time.
+    refused = login_refused_since()
+    if refused and datetime.now(timezone.utc) - refused < RETRY_AFTER:
+        log.info("Email skipped (the mail server refused our login at %s): %s", refused, subject)
         return
     message = EmailMessage()
     message["Subject"] = subject
@@ -53,6 +83,11 @@ def _send(to: str, subject: str, body: str) -> None:
                 server.starttls()
             server.login(env("SMTP_USERNAME"), os.environ.get("SMTP_PASSWORD", ""))
             server.send_message(message)
+        if refused:
+            _set_login_refused(None)
+    except smtplib.SMTPAuthenticationError as exc:
+        log.warning("Email failed, login refused (%s): %s", subject, exc)
+        _set_login_refused(datetime.now(timezone.utc))
     except Exception as exc:
         log.warning("Email failed (%s): %s", subject, exc)
 

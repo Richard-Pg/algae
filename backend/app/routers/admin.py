@@ -11,6 +11,7 @@ from app.auth import CurrentUser, require_admin
 from app.config import get_settings
 from app.db import get_db
 from app.notifications import (
+    login_refused_since,
     notifications_enabled,
     notify_review_result,
     set_notifications_enabled,
@@ -51,6 +52,7 @@ class NotificationSettings(BaseModel):
 def get_notification_settings(admin: CurrentUser = Depends(require_admin)):
     return {
         "enabled": notifications_enabled(),
+        "failing": login_refused_since() is not None,
         "configured": smtp_configured(),
         "recipient": get_settings().notification_email,
     }
@@ -62,7 +64,7 @@ def put_notification_settings(body: NotificationSettings, admin: CurrentUser = D
         set_notifications_enabled(body.enabled)
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Could not save the setting: {exc}")
-    return {"enabled": body.enabled, "configured": smtp_configured(), "recipient": get_settings().notification_email}
+    return {"enabled": body.enabled, "failing": login_refused_since() is not None, "configured": smtp_configured(), "recipient": get_settings().notification_email}
 
 
 @router.get("/submissions")
