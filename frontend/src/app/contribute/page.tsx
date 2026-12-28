@@ -632,7 +632,7 @@ function ContributeContent() {
                   {[
                     ["Your confidence", form.contributor_confidence],
                     ["Morphology", form.submitted_morphology],
-                    ["Toxin", [form.toxin.produces_toxin && `Produces: ${form.toxin.produces_toxin}`, form.toxin.toxin_type, form.toxin.risk_level && `${form.toxin.risk_level} risk`].filter(Boolean).join(" · ")],
+                    ["Toxin", [form.toxin.produces_toxin && `Produces: ${form.toxin.produces_toxin}`, form.toxin.toxin_type, form.toxin.risk_level && (form.toxin.risk_level === "None" ? "No toxin records" : `${form.toxin.risk_level} risk`)].filter(Boolean).join(" · ")],
                     ["Ecology", [form.ecology.water_type, form.ecology.habitat, form.ecology.temperature_range].filter(Boolean).join(" · ")],
                     ["Taxonomy", Object.values(form.taxonomy).filter(Boolean).join(" › ")],
                     ["References", form.references.filter((r) => r.url || r.label).length ? `${form.references.filter((r) => r.url || r.label).length} added` : ""],
